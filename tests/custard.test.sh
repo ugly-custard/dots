@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Runs ./custard against a throwaway repo and $HOME. Usage: tests/custard.test.sh
+set -uo pipefail
+SRC=$(cd "$(dirname "$0")/.." && pwd)/custard
+fail=0
+expect() { if [[ $2 == "$3" ]]; then echo "ok   $1"; else echo "FAIL $1: expected [$2] got [$3]"; fail=1; fi; }
+g() { git -C "$R" -c user.name=t -c user.email=t@t "$@"; }
+C() { "$R/custard" "$@"; }
+setup() {
+  T=$(mktemp -d); export HOME=$T/home XDG_STATE_HOME=$T/state; mkdir -p "$HOME"
+  R=$T/repo; mkdir -p "$R/dots/.config/app" "$R/dots/.config/hypr/custom"
+  cp "$SRC" "$R/custard"
+  for f in a b c; do echo v1 > "$R/dots/.config/app/$f.conf"; done
+  echo seed > "$R/dots/.config/hypr/hypridle.conf"
+  echo seed > "$R/dots/.config/hypr/custom/env.lua"
+  export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t  # git am needs an identity
+  g init -q && g add -A && g commit -qm init
+}
+
+# --- check ---
+setup
+C check >/dev/null; expect "check: clean repo passes" 0 $?
+echo "path=/home/${USER:-$(id -un)}/x" > "$R/dots/.config/app/leak.conf"; g add -A
+C check --staged >/dev/null 2>&1; expect "check: staged own home path blocks" 1 $?
+echo "path=$HOME/x" > "$R/dots/.config/app/leak.conf"; g add -A
+C check --staged >/dev/null 2>&1; expect "check: staged \$HOME path blocks" 1 $?
+echo 'e.g., /home/user/Pictures' > "$R/dots/.config/app/leak.conf"; g add -A
+C check --staged >/dev/null 2>&1; expect "check: generic example path passes" 0 $?
+echo 'api_key = "abcdefghijklmnop1234"' > "$R/dots/.config/app/leak.conf"; g add -A
+C check --staged >/dev/null 2>&1; expect "check: staged key blocks" 1 $?
+echo '~/.config/x' > "$R/dots/.config/app/leak.conf"; g add -A
+C check --staged >/dev/null; expect "check: tilde path passes" 0 $?
+
+exit $fail

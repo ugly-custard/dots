@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# custard: deploy, diff and maintain this dotfiles repo. Arch Linux only.
+set -euo pipefail
+
+REPO=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)
+DOTS=$REPO/dots
+STATE=${XDG_STATE_HOME:-$HOME/.local/state}/custard
+
+die() { echo "custard: $*" >&2; exit 1; }
+
+# Normalize ~/x, $HOME/x, dots/x, $REPO/dots/x to a dots-relative path.
+rel() { local a=${1%/}; a=${a#"$HOME/"}; a=${a#"$DOTS/"}; a=${a#dots/}; printf '%s\n' "$a"; }
+
+# Tracked files under dots/ (optionally limited to paths), dots-relative.
+tracked() {
+  local specs=() a
+  for a in "$@"; do specs+=("dots/$(rel "$a")"); done
+  ((${#specs[@]})) || specs=(dots)
+  git -C "$REPO" ls-files -- "${specs[@]}" | sed 's|^dots/||'
+}
+
+# This user's home paths, this machine's hostname, and key/token shapes. Generic
+# examples like /home/user/ in vendored text are fine; editing them only makes ports harder.
+unsafe_re() {
+  local host; host=$(cat /etc/hostname 2>/dev/null || uname -n)
+  printf '%s' "\\Q${HOME}/\\E|\\Q/home/${USER:-$(id -un)}/\\E|\\b${host}\\b|(api[_-]?key|token|secret|password)[\"']?\\s*[:=]\\s*[\"']?[A-Za-z0-9_\\-]{16,}|sk-[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----"
+}
+
+cmd_check() {
+  local scope=()
+  [[ ${1:-} == --staged ]] && scope=(--cached)
+  if git -C "$REPO" grep "${scope[@]}" -nIP "$(unsafe_re)" -- . ':!docs' ':!tests'; then
+    die "check: public-unsafe content above (use ~ or \$HOME; move secrets out of the repo)"
+  fi
+}
+
+cmd_help() {
+  cat <<'EOF'
+usage: custard <command> [args]
+  check [--staged]   block home paths, hostname, key-shaped strings
+EOF
+}
+
+main() {
+  local cmd=${1:-help}; shift || true
+  case $cmd in
+    check) cmd_check "$@" ;;
+    help|-h|--help) cmd_help ;;
+    *) die "unknown command: $cmd (try: custard help)" ;;
+  esac
+}
+
+[[ ${BASH_SOURCE[0]} == "$0" ]] && main "$@"
