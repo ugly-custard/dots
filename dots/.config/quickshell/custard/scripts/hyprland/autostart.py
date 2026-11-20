@@ -6,7 +6,7 @@ import sys
 import time
 
 LOCK_FILE = "/tmp/qs-autostart.lock"
-CONFIG_FILE = os.path.join(os.environ["HOME"], ".config", "illogical-impulse", "config.json")
+CONFIG_FILE = os.path.join(os.environ["HOME"], ".config", "custard", "config.json")
 force = "--force" in sys.argv
 
 

@@ -7,7 +7,7 @@ import tomllib
 from pathlib import Path
 
 SCHEMES_DIR = Path(__file__).resolve().parent / "schemes"
-USER_SCHEMES_DIR = Path.home() / ".config/illogical-impulse/schemes"
+USER_SCHEMES_DIR = Path.home() / ".config/custard/schemes"
 
 HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 SURFACE_KEYS = [

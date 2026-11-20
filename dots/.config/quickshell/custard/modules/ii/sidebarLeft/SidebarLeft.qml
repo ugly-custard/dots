@@ -321,7 +321,7 @@ Scope { // Scope
 
         sourceComponent: FloatingWindow {
             id: detachedSidebarRoot
-            title: "illogical-impulse Sidebar"
+            title: "custard Sidebar"
             property var contentParent: detachedSidebarBackground
             color: "transparent"
 

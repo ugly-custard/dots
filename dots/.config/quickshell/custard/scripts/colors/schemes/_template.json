@@ -1,5 +1,5 @@
 {
-    "_help": "Copy this file, rename it, edit the values and drop it in ~/.config/illogical-impulse/schemes/ (or use Settings > Interface > Color Schemes > Add scheme). All colors are #RRGGBB. See README.md in this folder.",
+    "_help": "Copy this file, rename it, edit the values and drop it in ~/.config/custard/schemes/ (or use Settings > Interface > Color Schemes > Add scheme). All colors are #RRGGBB. See README.md in this folder.",
     "name": "My scheme",
     "defaults": {
         "primary": "cyan",

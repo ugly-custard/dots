@@ -10,7 +10,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../lib/config.sh
 source "$SCRIPT_DIR/../lib/config.sh"
 XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
-SHELL_CONFIG_DIR="$XDG_CONFIG_HOME/illogical-impulse"
+SHELL_CONFIG_DIR="$XDG_CONFIG_HOME/custard"
 SHELL_CONFIG_FILE="${SHELL_CONFIG_DIR}/config.json"
 TRANSLATIONS_DIR="${SCRIPT_DIR}/../../translations"
 TRANSLATIONS_TARGET_DIR="${SHELL_CONFIG_DIR}/translations"
@@ -29,7 +29,7 @@ fail() {
     exit 1
 }
 
-API_KEY=$(secret-tool lookup 'application' 'illogical-impulse' | jq -r '.apiKeys.gemini // empty')
+API_KEY=$(secret-tool lookup 'application' 'custard' | jq -r '.apiKeys.gemini // empty')
 [[ -z "$API_KEY" ]] && fail "No Gemini API key found. Add it in Settings > Services > AI, then try again."
 
 OUTPUT_FILE="${TRANSLATIONS_TARGET_DIR}/${TARGET_LOCALE}.json"

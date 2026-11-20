@@ -72,7 +72,7 @@ class ManagerTests(unittest.TestCase):
 
     # ------------------------------------------------------------------ helpers
     def write_config(self, *, dynamic: bool, follow: bool = True, override: bool = True, theme: str = "Tela") -> None:
-        path = self.config / "illogical-impulse/config.json"
+        path = self.config / "custard/config.json"
         path.parent.mkdir(parents=True, exist_ok=True)
         write_json(
             path,

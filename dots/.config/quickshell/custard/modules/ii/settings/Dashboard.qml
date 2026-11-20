@@ -15,7 +15,7 @@ Scope {
 
         sourceComponent: FloatingWindow {
             id: window
-            title: "illogical-impulse Settings"
+            title: "custard Settings"
             color: Appearance.colors.colUiBackground
 
             WindowGlass {
