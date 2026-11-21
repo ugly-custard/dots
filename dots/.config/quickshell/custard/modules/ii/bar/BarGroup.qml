@@ -139,6 +139,11 @@ Item {
     implicitWidth: vertical && root.isMaterial ? Appearance.sizes.baseVerticalBarWidth - 6 : (gridLayout.implicitWidth + padding * 2)
     implicitHeight: vertical ? (gridLayout.implicitHeight + padding * 2) : Appearance.sizes.baseBarHeight
 
+    // A group whose content has collapsed to nothing paints nothing. The
+    // record indicator animates its implicitWidth to 0 when idle, and this
+    // group's padding was left standing around that 0 as a small empty pill.
+    visible: root.vertical ? gridLayout.implicitHeight > 0 : gridLayout.implicitWidth > 0
+
     default property alias items: gridLayout.children
 
     Rectangle {

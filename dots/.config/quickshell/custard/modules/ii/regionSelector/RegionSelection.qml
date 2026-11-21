@@ -211,10 +211,13 @@ PanelWindow {
     Process {
         id: checkRecordingProc
         running: isRecording
-        command: ["pidof", "wf-recorder"]
+        // Exit 0 while record.sh's recording is live (gsr-based; pidfile-scoped
+        // so the instant-replay daemon never counts as "recording").
+        command: ["bash", "-c", `kill -0 "$(cat "\${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/custard-screenrecord.pid" 2>/dev/null)" 2>/dev/null`]
         onExited: (exitCode, exitStatus) => {
-            root.preparationDone = !screenshotProc.running
+            // Set before preparationDone: its change handler reads it.
             root.recordingShouldStop = (exitCode === 0);
+            root.preparationDone = !screenshotProc.running
         }
     }
     property bool preparationDone: false
