@@ -221,9 +221,11 @@ Scope {
                     target: columnLayout
                     property: "openProgress"
                     to: 1
-                    duration: Appearance.animation.elementMoveSmall.duration
-                    easing.type: Appearance.animation.elementMoveSmall.type
-                    easing.bezierCurve: Appearance.animation.elementMoveSmall.bezierCurve
+                    // Same feel as Hyprland's layersIn/windowsIn (emphasizedDecel, speed 3 = 300 ms),
+                    // which the user prefers over the springy expressive curve.
+                    duration: 300
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Appearance.animationCurves.emphasizedDecel
                 }
 
                 NumberAnimation {
