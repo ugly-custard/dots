@@ -13,6 +13,10 @@ Rectangle {
     property real backgroundHeight: dialogBackground.implicitHeight
     property real backgroundWidth: 350
     property real backgroundAnimationMovementDistance: 60
+    // One padding for both the content margin and the derived card height, so
+    // restyling the corner no longer restyles the padding. Deliberately a step
+    // above M3's 24dp, at the maintainer's request.
+    property real contentPadding: 32
     
     signal dismiss()
     Keys.onPressed: (event) => {
@@ -42,6 +46,12 @@ Rectangle {
         onPressed: root.dismiss()
     }
 
+    // Declared before the card so it draws under it, and anchored to it so it
+    // follows the open animation's height.
+    StyledRectangularShadow {
+        target: dialogBackground
+    }
+
     Rectangle {
         id: dialogBackground
         anchors.horizontalCenter: parent.horizontalCenter
@@ -51,7 +61,7 @@ Rectangle {
         property real targetY: root.height / 2 - root.backgroundHeight / 2
         y: root.show ? targetY : (targetY - root.backgroundAnimationMovementDistance)
         implicitWidth: root.backgroundWidth
-        implicitHeight: contentColumn.implicitHeight + dialogBackground.radius * 2
+        implicitHeight: contentColumn.implicitHeight + root.contentPadding * 2
         Behavior on implicitHeight {
             NumberAnimation {
                 id: dialogBackgroundHeightAnimation
@@ -76,9 +86,11 @@ Rectangle {
 
         ColumnLayout {
             id: contentColumn
+            // Published for children that bleed to the card's edge.
+            readonly property real contentPadding: root.contentPadding
             anchors {
                 fill: parent
-                margins: dialogBackground.radius
+                margins: root.contentPadding
             }
             spacing: 16
             opacity: root.show ? 1 : 0

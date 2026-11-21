@@ -26,7 +26,7 @@ WindowDialog {
     Component.onCompleted: Qt.callLater(() => root.ready = true)
 
     // Force both grid columns to the same width so combos/chips align evenly.
-    readonly property real cellWidth: (root.backgroundWidth - 2 * Appearance.rounding.large - 16) / 2
+    readonly property real cellWidth: (root.backgroundWidth - 2 * root.contentPadding - 16) / 2
 
     WindowDialogTitle {
         text: Translation.tr("Wallhaven Settings")

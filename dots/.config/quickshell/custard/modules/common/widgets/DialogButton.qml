@@ -10,7 +10,7 @@ RippleButton {
     id: root
 
     property string buttonText
-    padding: 14
+    padding: 16
     implicitHeight: 36
     implicitWidth: buttonTextWidget.implicitWidth + padding * 2
     buttonRadius: Appearance?.rounding.full ?? 9999
@@ -21,6 +21,23 @@ RippleButton {
     colBackgroundHover: Appearance.colors.colLayer3Hover
     colRipple: Appearance.colors.colLayer3Active
     property alias colText: buttonTextWidget.color
+
+    // Read off `colBackground`, not `buttonColor`: the latter is transparentized
+    // while disabled, so a filled confirm would stop counting as one while it
+    // waits on the response it submitted. Not named `filled` because
+    // `ConfigTextArea` already declares one and the row asks children duck-typed.
+    readonly property bool dialogActionFilled: root.colBackground.a > 0
+
+    // Beside a filled confirm the dismissing action is outlined: two flat
+    // buttons don't say which one the dialog is asking for, and a bare label
+    // next to a container reads as a link. Derived from the row so a dialog
+    // that grows a filled confirm needs nothing else; outside a
+    // WindowDialogButtonRow this reads `undefined` and stays flat.
+    property bool outlined: !root.dialogActionFilled && (parent?.hasFilledAction ?? false)
+    border: root.outlined
+    // `colOutline`, not RippleButton's `colOutlineVariant`: the variant is a
+    // subtle boundary, and subtle is what failed here.
+    colBorder: Appearance.colors.colOutline
 
     contentItem: StyledText {
         id: buttonTextWidget

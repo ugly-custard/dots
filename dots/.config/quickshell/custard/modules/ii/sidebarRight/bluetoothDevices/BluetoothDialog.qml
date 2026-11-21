@@ -27,16 +27,16 @@ WindowDialog {
         Layout.fillWidth: true
         Layout.topMargin: -8
         Layout.bottomMargin: -8
-        Layout.leftMargin: -Appearance.rounding.large
-        Layout.rightMargin: -Appearance.rounding.large
+        Layout.leftMargin: -root.contentPadding
+        Layout.rightMargin: -root.contentPadding
     }
     StyledListView {
         Layout.fillHeight: true
         Layout.fillWidth: true
-        Layout.topMargin: -15
+        Layout.topMargin: -16
         Layout.bottomMargin: -16
-        Layout.leftMargin: -Appearance.rounding.large
-        Layout.rightMargin: -Appearance.rounding.large
+        Layout.leftMargin: -root.contentPadding
+        Layout.rightMargin: -root.contentPadding
 
         clip: true
         spacing: 0
