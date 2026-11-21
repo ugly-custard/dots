@@ -445,6 +445,7 @@ QtObject {
                 { type: "toggle", key: "interface:Show Widgets", title: Translation.tr("Widgets"), icon: "widgets" },
                 { type: "toggle", key: "interface:Show Toolbars", title: Translation.tr("Toolbars"), icon: "toolbar" },
                 { type: "toggle", key: "interface:Show media player info", title: Translation.tr("Media info"), icon: "music_note" },
+                { type: "toggle", key: "interface:Enable OLED screensaver", title: Translation.tr("OLED screensaver"), icon: "bedtime" },
                 { type: "toggle", key: "interface:Require password to power off/restart", title: Translation.tr("Password to power off"), icon: "password" },
                 { type: "toggle", key: "interface:Also unlock keyring", title: Translation.tr("Unlock keyring"), icon: "key" },
                 { type: "toggle", key: "interface:Center clock", title: Translation.tr("Center clock"), icon: "center_focus_strong" },

@@ -50,6 +50,7 @@ ShellRoot {
         Wallpapers.load()
         Football.load()
         Updates.load()
+        Idle.load()
         LyricsService.restartLyrics()
     }
     

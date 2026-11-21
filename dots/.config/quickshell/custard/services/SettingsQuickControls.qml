@@ -241,6 +241,7 @@ Singleton {
         "interface:Show Widgets": root.optionSwitch("lock.showWidgets"),
         "interface:Show Toolbars": root.optionSwitch("lock.showToolbars"),
         "interface:Show media player info": root.optionSwitch("lock.showMedia"),
+        "interface:Enable OLED screensaver": root.optionSwitch("screensaver.enable"),
         "interface:Require password to power off/restart": root.optionSwitch("lock.security.requirePasswordToPower"),
         "interface:Also unlock keyring": root.optionSwitch("lock.security.unlockKeyring"),
         "interface:Center clock": root.optionSwitch("lock.centerClock"),

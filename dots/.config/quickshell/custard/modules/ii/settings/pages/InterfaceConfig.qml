@@ -995,6 +995,12 @@ ContentPage {
                     checked: Config.options.lock.showMedia
                     onCheckedChanged: { Config.options.lock.showMedia = checked }
                 }
+                ConfigSwitch {
+                    buttonIcon: "bedtime"
+                    text: Translation.tr("Enable OLED screensaver")
+                    checked: Config.options.screensaver.enable
+                    onCheckedChanged: { Config.options.screensaver.enable = checked }
+                }
             }
 
             ContentSubsection {

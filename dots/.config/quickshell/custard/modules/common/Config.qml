@@ -1079,6 +1079,14 @@ Singleton {
                 property list<string> editorCommand: []
             }
 
+            // OLED screensaver. The idle trigger lives in hypridle.conf (keep its
+            // listener timeout in sync); show() no-ops unless enable is true.
+            property JsonObject screensaver: JsonObject {
+                property bool enable: false
+                property string mode: "black" // "black" | "clock"
+                property int timeout: 240 // seconds (mirror in hypridle.conf; must be < lock timeout)
+            }
+
             property JsonObject sounds: JsonObject {
                 property bool battery: false
                 property bool pomodoro: false

@@ -19,6 +19,7 @@ import qs.modules.ii.settings
 import qs.modules.ii.regionSelector
 import qs.modules.ii.screenCorners
 import qs.modules.ii.screenTranslator
+import qs.modules.ii.screensaver
 import qs.modules.ii.screenshotResult
 import qs.modules.ii.sessionScreen
 import qs.modules.ii.sidebarLeft
@@ -47,6 +48,9 @@ Scope {
     PanelLoader { component: RegionSelector {} }
     PanelLoader { component: ScreenCorners {} }
     PanelLoader { component: ScreenTranslator {} }
+    // Ungated: the IPC handler must stay up so hypridle's `show` is a no-op
+    // (Screensaver checks screensaver.enable) rather than an unknown target.
+    PanelLoader { component: Screensaver {} }
     PanelLoader { component: ScreenshotResultPanel {} }
     PanelLoader { component: SessionScreen {} }
     PanelLoader { component: SidebarLeft {} }
