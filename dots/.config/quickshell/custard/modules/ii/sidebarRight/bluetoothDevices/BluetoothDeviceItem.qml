@@ -43,12 +43,12 @@ DialogListItem {
             ColumnLayout {
                 spacing: 2
                 Layout.fillWidth: true
-                StyledText {
+                // The device name is an identity the user cannot look up
+                // elsewhere; the status line below is ours and stays elided.
+                MarqueeText {
                     Layout.fillWidth: true
                     color: Appearance.colors.colOnSurfaceVariant
-                    elide: Text.ElideRight
                     text: root.device?.name || Translation.tr("Unknown device")
-                    textFormat: Text.PlainText
                 }
                 StyledText {
                     visible: (BluetoothStatus.isConnected(root.device) || root.device?.paired) ?? false

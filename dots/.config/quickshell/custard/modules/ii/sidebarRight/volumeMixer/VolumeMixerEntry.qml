@@ -84,11 +84,11 @@ Item {
             Layout.fillWidth: true
             spacing: -4
 
-            StyledText {
+            // Elided, every browser tab reads "Firefox • ..." and nothing more.
+            MarqueeText {
                 Layout.fillWidth: true
                 font.pixelSize: Appearance.font.pixelSize.small
                 color: Appearance.colors.colSubtext
-                elide: Text.ElideRight
                 text: {
                     // application.name -> description -> name
                     const app = Audio.appNodeDisplayName(root.node);
