@@ -14,35 +14,66 @@ import Quickshell.Hyprland
 Scope {
     id: root
 
-    property string focusedScreenName: WM.compositor === "niri"
-        ? (NiriBackend.focusedMonitor?.name ?? "")
-        : (Hyprland.focusedMonitor?.name ?? "")
+    // One persistent window per screen, because creating a screen-sized
+    // surface per open stalls the GUI thread while it gets a render thread
+    // and GL context. Closed, it is a Top-layer surface with a null input
+    // mask, no keyboard focus and nothing drawn.
+    property var activeWindow: null
 
-    property var focusedScreen: Quickshell.screens.find(s => s.name === root.focusedScreenName)
-        ?? Quickshell.screens[0]
+    function windowForFocusedMonitor() {
+        const name = WM.focusedMonitor?.name ?? "";
+        const windows = sessionWindows.instances;
+        return windows.find(w => w.modelData.name === name) ?? windows[0] ?? null;
+    }
 
-    Loader {
-        id: sessionLoader
-        active: GlobalStates.sessionOpen
-        onActiveChanged: {
-            if (sessionLoader.active)
+    // One dispatcher, so the target is chosen before it opens.
+    Connections {
+        target: GlobalStates
+        function onSessionOpenChanged() {
+            if (GlobalStates.sessionOpen) {
                 SessionWarnings.refresh();
-        }
-
-        Connections {
-            target: GlobalStates
-            function onScreenLockedChanged() {
-                if (GlobalStates.screenLocked) {
-                    GlobalStates.sessionOpen = false;
-                }
+                root.activeWindow = root.windowForFocusedMonitor();
+                root.activeWindow?.open();
+            } else {
+                root.activeWindow?.close();
             }
         }
+        function onScreenLockedChanged() {
+            if (GlobalStates.screenLocked) {
+                GlobalStates.sessionOpen = false;
+            }
+        }
+    }
 
-        sourceComponent: PanelWindow { // Session menu
+    Variants {
+        id: sessionWindows
+        model: Quickshell.screens
+
+        PanelWindow { // Session menu
             id: sessionRoot
-            screen: root.focusedScreen
-            visible: sessionLoader.active
-            property string subtitle
+            required property ShellScreen modelData
+            screen: modelData
+            readonly property bool isOpen: GlobalStates.sessionOpen && root.activeWindow === sessionRoot
+            // Outlives isOpen by the exit fade; the exit's `finished` clears it.
+            property bool reallyOpen: false
+
+            function open() {
+                sessionRoot.reallyOpen = true;
+                // A window mapped at boot has no focus item; without this every key is dropped.
+                sessionLock.forceActiveFocus();
+                // Park-then-enter: the grid is persistent, so after the first
+                // open every button is already at full strength and a bare
+                // enter() would have nothing to animate.
+                sessionEntrance.park();
+                sessionEntrance.enter();
+                exitAnim.stop();
+                enterAnim.restart();
+            }
+
+            function close() {
+                enterAnim.stop();
+                exitAnim.start();
+            }
 
             function hide() {
                 GlobalStates.sessionOpen = false;
@@ -50,9 +81,29 @@ Scope {
 
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.namespace: "quickshell:session"
-            WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
-            color: ColorUtils.transparentize(Appearance.m3colors.m3background, Appearance.m3colors.darkmode ? 0.05 : 0.12)
+            readonly property HyprlandMonitor monitor: Hyprland.monitorFor(sessionRoot.screen)
+            // True fullscreen (hyprctl fullscreen >= 2, not maximized) on this monitor's active workspace.
+            readonly property bool monitorHasFullscreen: {
+                const wsId = sessionRoot.monitor?.activeWorkspace?.id;
+                return wsId !== undefined && HyprlandData.windowList.some(w => w.workspace?.id === wsId && w.fullscreen >= 2);
+            }
+            // Hyprland draws fullscreen windows above Top, but a mapped Overlay
+            // surface keeps a game off direct scanout, so promote only while open over one.
+            WlrLayershell.layer: (sessionRoot.isOpen && sessionRoot.monitorHasFullscreen)
+                ? WlrLayer.Overlay : WlrLayer.Top
+            // Gated on the target, or every screen's surface would grab the keyboard.
+            WlrLayershell.keyboardFocus: sessionRoot.isOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+            // The scrim is a child (scrimRect) so it can fade.
+            color: "transparent"
+
+            Item {
+                id: inputRegionProxy
+                anchors.fill: parent
+            }
+            // A persistent surface with an ungated mask eats every click on the screen.
+            mask: Region {
+                item: sessionRoot.isOpen ? inputRegionProxy : null
+            }
 
             anchors {
                 top: true
@@ -60,12 +111,46 @@ Scope {
                 right: true
             }
 
-            implicitWidth: root.focusedScreen?.width ?? 0
-            implicitHeight: root.focusedScreen?.height ?? 0
+            implicitWidth: sessionRoot.modelData?.width ?? 0
+            implicitHeight: sessionRoot.modelData?.height ?? 0
+
+            // One scalar fades scrim and content together; started rather than a
+            // Behavior because the exit's `finished` must clear reallyOpen.
+            property real openProgress: 0
+
+            NumberAnimation {
+                id: enterAnim
+                target: sessionRoot
+                property: "openProgress"
+                to: 1
+                duration: Appearance.animation.elementMoveFast.duration
+                easing.type: Appearance.animation.elementMoveFast.type
+                easing.bezierCurve: Appearance.animation.elementMoveFast.bezierCurve
+            }
+
+            NumberAnimation {
+                id: exitAnim
+                target: sessionRoot
+                property: "openProgress"
+                to: 0
+                duration: Appearance.animation.elementMoveFast.duration
+                easing.type: Appearance.animation.elementMoveFast.type
+                easing.bezierCurve: Appearance.animation.elementMoveFast.bezierCurve
+                onFinished: sessionRoot.reallyOpen = false
+            }
+
+            Rectangle {
+                id: scrimRect
+                anchors.fill: parent
+                visible: sessionRoot.reallyOpen
+                opacity: sessionRoot.openProgress
+                color: ColorUtils.transparentize(Appearance.m3colors.m3background, Appearance.m3colors.darkmode ? 0.05 : 0.12)
+            }
 
             MouseArea {
                 id: sessionMouseArea
                 anchors.fill: parent
+                enabled: sessionRoot.reallyOpen
                 onClicked: {
                     sessionRoot.hide();
                 }
@@ -75,6 +160,8 @@ Scope {
                 id: contentColumn
                 anchors.centerIn: parent
                 spacing: 15
+                visible: sessionRoot.reallyOpen
+                opacity: sessionRoot.openProgress
 
                 Keys.onPressed: event => {
                     if (event.key === Qt.Key_Escape) {
@@ -107,22 +194,27 @@ Scope {
                 }
 
                 GridLayout {
-                    columns: 4
+                    id: sessionGrid
+                    // 3x3: session actions on top, power actions on the bottom row.
+                    columns: 3
                     columnSpacing: 15
                     rowSpacing: 15
 
+                    // The button holding the keyboard cursor is rank 0, so it
+                    // is never the one kept waiting.
+                    StaggerWave {
+                        id: sessionEntrance
+                        target: sessionGrid
+                        step: Appearance.animation.staggerStep
+                    }
+
                     SessionActionButton {
                         id: sessionLock
-                        focus: sessionRoot.visible
                         buttonIcon: "lock"
                         buttonText: Translation.tr("Lock")
                         onClicked: {
                             Session.lock();
                             sessionRoot.hide();
-                        }
-                        onFocusChanged: {
-                            if (focus)
-                                sessionRoot.subtitle = buttonText;
                         }
                         KeyNavigation.right: sessionSleep
                         KeyNavigation.down: sessionHibernate
@@ -135,13 +227,9 @@ Scope {
                             Session.suspend();
                             sessionRoot.hide();
                         }
-                        onFocusChanged: {
-                            if (focus)
-                                sessionRoot.subtitle = buttonText;
-                        }
                         KeyNavigation.left: sessionLock
                         KeyNavigation.right: sessionLogout
-                        KeyNavigation.down: sessionShutdown
+                        KeyNavigation.down: sessionTaskManager
                     }
                     SessionActionButton {
                         id: sessionLogout
@@ -151,27 +239,7 @@ Scope {
                             Session.logout();
                             sessionRoot.hide();
                         }
-                        onFocusChanged: {
-                            if (focus)
-                                sessionRoot.subtitle = buttonText;
-                        }
                         KeyNavigation.left: sessionSleep
-                        KeyNavigation.right: sessionTaskManager
-                        KeyNavigation.down: sessionReboot
-                    }
-                    SessionActionButton {
-                        id: sessionTaskManager
-                        buttonIcon: "browse_activity"
-                        buttonText: Translation.tr("Task Manager")
-                        onClicked: {
-                            Session.launchTaskManager();
-                            sessionRoot.hide();
-                        }
-                        onFocusChanged: {
-                            if (focus)
-                                sessionRoot.subtitle = buttonText;
-                        }
-                        KeyNavigation.left: sessionLogout
                         KeyNavigation.down: sessionFirmwareReboot
                     }
 
@@ -183,44 +251,22 @@ Scope {
                             Session.hibernate();
                             sessionRoot.hide();
                         }
-                        onFocusChanged: {
-                            if (focus)
-                                sessionRoot.subtitle = buttonText;
-                        }
                         KeyNavigation.up: sessionLock
-                        KeyNavigation.right: sessionShutdown
+                        KeyNavigation.right: sessionTaskManager
+                        KeyNavigation.down: sessionShutdown
                     }
                     SessionActionButton {
-                        id: sessionShutdown
-                        buttonIcon: "power_settings_new"
-                        buttonText: Translation.tr("Shutdown")
+                        id: sessionTaskManager
+                        buttonIcon: "browse_activity"
+                        buttonText: Translation.tr("Task Manager")
                         onClicked: {
-                            Session.poweroff();
+                            Session.launchTaskManager();
                             sessionRoot.hide();
-                        }
-                        onFocusChanged: {
-                            if (focus)
-                                sessionRoot.subtitle = buttonText;
                         }
                         KeyNavigation.left: sessionHibernate
-                        KeyNavigation.right: sessionReboot
-                        KeyNavigation.up: sessionSleep
-                    }
-                    SessionActionButton {
-                        id: sessionReboot
-                        buttonIcon: "restart_alt"
-                        buttonText: Translation.tr("Reboot")
-                        onClicked: {
-                            Session.reboot();
-                            sessionRoot.hide();
-                        }
-                        onFocusChanged: {
-                            if (focus)
-                                sessionRoot.subtitle = buttonText;
-                        }
-                        KeyNavigation.left: sessionShutdown
                         KeyNavigation.right: sessionFirmwareReboot
-                        KeyNavigation.up: sessionLogout
+                        KeyNavigation.up: sessionSleep
+                        KeyNavigation.down: sessionReboot
                     }
                     SessionActionButton {
                         id: sessionFirmwareReboot
@@ -230,18 +276,41 @@ Scope {
                             Session.rebootToFirmware();
                             sessionRoot.hide();
                         }
-                        onFocusChanged: {
-                            if (focus)
-                                sessionRoot.subtitle = buttonText;
+                        KeyNavigation.left: sessionTaskManager
+                        KeyNavigation.up: sessionLogout
+                    }
+
+                    SessionActionButton {
+                        id: sessionShutdown
+                        buttonIcon: "power_settings_new"
+                        buttonText: Translation.tr("Shutdown")
+                        onClicked: {
+                            Session.poweroff();
+                            sessionRoot.hide();
                         }
+                        KeyNavigation.up: sessionHibernate
+                        KeyNavigation.right: sessionReboot
+                    }
+                    SessionActionButton {
+                        id: sessionReboot
+                        buttonIcon: "restart_alt"
+                        buttonText: Translation.tr("Reboot")
+                        onClicked: {
+                            Session.reboot();
+                            sessionRoot.hide();
+                        }
+                        KeyNavigation.left: sessionShutdown
                         KeyNavigation.up: sessionTaskManager
-                        KeyNavigation.left: sessionReboot
                     }
                 }
 
                 DescriptionLabel {
                     Layout.alignment: Qt.AlignHCenter
-                    text: sessionRoot.subtitle
+                    // Bound to `focus` itself, the same flag that highlights the
+                    // button. A copy written from onFocusChanged went stale: the
+                    // persistent window keeps Lock's `focus` across closes, so
+                    // re-focusing it on open changed nothing and never fired.
+                    text: Array.prototype.find.call(sessionGrid.children, button => button.focus)?.buttonText ?? ""
                 }
             }
 
@@ -252,6 +321,8 @@ Scope {
                     horizontalCenter: contentColumn.horizontalCenter
                 }
                 spacing: 10
+                visible: sessionRoot.reallyOpen
+                opacity: sessionRoot.openProgress
 
                 Loader {
                     Layout.alignment: Qt.AlignHCenter

@@ -39,7 +39,14 @@ Button {
     property color colRipple: Appearance?.colors.colLayer1Active ?? "#D6CEE2"
     property color colRippleToggled: Appearance?.colors.colPrimaryActive ?? "#D6CEE2"
 
-    opacity: root.enabled ? 1 : 0.4
+    // StaggerWave animates `appear`, never `opacity`: writing `opacity` would
+    // destroy the disabled-state binding below.
+    property real appear: 1
+    opacity: (root.enabled ? 1 : 0.4) * root.appear
+    // The button rises into place as it appears. A Translate leaves `y` alone,
+    // which a layout owns, so this is safe inside a Row/Flow/Layout.
+    property real appearRise: 6
+    transform: Translate { y: (1 - root.appear) * root.appearRise }
     property color buttonColor: ColorUtils.transparentize(root.toggled ? 
         (root.hovered ? colBackgroundToggledHover : 
             colBackgroundToggled) :

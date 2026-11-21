@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import qs.modules.common.functions
+import "motion_policy.js" as MotionPolicy
 pragma Singleton
 pragma ComponentBehavior: Bound
 
@@ -439,6 +440,17 @@ Singleton {
                     easing.bezierCurve: root.animation.sidebarSlideExit.bezierCurve
                 }
             }
+        }
+
+        // One spelling of "these N things arrive in sequence": a step as a
+        // fraction of a catalogued duration, members ranked by VISIBLE
+        // position, and a clamped delay back (see motion_policy.js).
+        readonly property int staggerStep: MotionPolicy.staggerStep(animationCurves.expressiveEffectsDuration)
+        function staggerRanks(included: var): var {
+            return MotionPolicy.staggerRanks(included);
+        }
+        function staggerDelay(rank: int, step: int, leadIn: int): int {
+            return MotionPolicy.staggerDelay(rank, step, leadIn);
         }
     }
 
