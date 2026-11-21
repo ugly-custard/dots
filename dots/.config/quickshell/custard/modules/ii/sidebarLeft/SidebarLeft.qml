@@ -218,6 +218,18 @@ Scope { // Scope
                 item: panelWindow.animatedEntrance ? fullMaskArea : sidebarLeftBackground
             }
 
+            // Blur only the panel body. The drop shadow is drawn in the
+            // surface's elevation margin, outside this region, so the
+            // compositor's blur can't frost it. Pairs with rules.lua turning
+            // the whole-surface layerrule blur off for this namespace. Follows
+            // the body's own x/width, and on Hyprland the slide moves the
+            // whole surface.
+            WindowBlurRegion {
+                targetWindow: panelWindow
+                regionItem: sidebarLeftBackground
+                regionRadius: sidebarLeftBackground.radius
+            }
+
             onVisibleChanged: {
                 if (visible) {
                     GlobalFocusGrab.addDismissable(panelWindow);

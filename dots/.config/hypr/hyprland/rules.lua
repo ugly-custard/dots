@@ -167,7 +167,11 @@ hl.layer_rule({ match = { namespace = "osk[0-9]*" }, ignore_alpha = 0.6 })
 -- Quickshell: custard
 hl.layer_rule({ match = { namespace = "quickshell:.*" }, blur_popups = true })
 hl.layer_rule({ match = { namespace = "quickshell:.*" }, blur = true })
-hl.layer_rule({ match = { namespace = "quickshell:.*" }, ignore_alpha = 0.79 })
+-- Low threshold: pixels below it are left unblurred, so a high value skipped
+-- blur on the shell's own translucent panel backgrounds and let the sharp
+-- wallpaper show straight through them. Namespace-specific overrides below
+-- (popup/mediaControls/session/...) still set their own.
+hl.layer_rule({ match = { namespace = "quickshell:.*" }, ignore_alpha = 0.05 })
 hl.layer_rule({ match = { namespace = "quickshell:bar" }, animation = "slide" })
 hl.layer_rule({ match = { namespace = "quickshell:actionCenter" }, no_anim = true })
 hl.layer_rule({ match = { namespace = "quickshell:cheatsheet" }, animation = "slide bottom" })
@@ -228,17 +232,82 @@ hl.layer_rule({ match = { namespace = "quickshell:regionSelector" }, no_anim = t
 hl.layer_rule({ match = { namespace = "quickshell:screenshot" }, no_anim = true })
 hl.layer_rule({ match = { namespace = "quickshell:session" }, blur = true })
 hl.layer_rule({ match = { namespace = "quickshell:session" }, no_anim = true })
-hl.layer_rule({ match = { namespace = "quickshell:session" }, ignore_alpha = 0 })
+-- 0.4, not 0: at ignore_alpha = 0 the surface's fully transparent pixels clear
+-- the threshold too, a screen-sized surface asking the compositor to blur the
+-- entire screen. The scrim sits at ~0.88+ alpha, so 0.4 blurs it exactly as
+-- before and ignores the rest. Failure direction: too high unblurs the scrim
+-- (flat but harmless), too low re-frosts the bare screen.
+hl.layer_rule({ match = { namespace = "quickshell:session" }, ignore_alpha = 0.4 })
 -- pC's sidebars map and unmap on open/close, so Hyprland's layer animation is the slide.
 -- (ImI kept them mapped and slid them in QML, which is why it had no_anim here.)
 hl.layer_rule({ match = { namespace = "quickshell:sidebarRight" }, animation = "slide right" })
 hl.layer_rule({ match = { namespace = "quickshell:sidebarLeft" }, animation = "slide left" })
+-- The sidebars draw a translucent drop shadow (StyledRectangularShadow) in
+-- their surface's elevation margin. The catch-all whole-surface blur above
+-- frosts that shadow into an ugly band along the panel's edge. Turn the
+-- layerrule blur off for these namespaces; the shell scopes blur to just the
+-- panel body instead, via ext-background-effect (WindowBlurRegion.qml), so a
+-- translucent body still gets its backdrop blur while the shadow stays crisp.
+hl.layer_rule({ match = { namespace = "quickshell:sidebarRight" }, blur = false })
+hl.layer_rule({ match = { namespace = "quickshell:sidebarLeft" }, blur = false })
+-- Same treatment for the bars and dock: their drop shadows and margin strips
+-- share the surface with the body, so the whole-surface blur frosted them
+-- too. The shell scopes blur to the painted body rects instead (see
+-- WindowBlurRegion in Bar.qml / VerticalBar.qml / Dock.qml).
+hl.layer_rule({ match = { namespace = "quickshell:bar" }, blur = false })
+hl.layer_rule({ match = { namespace = "quickshell:verticalBar" }, blur = false })
 -- The wallpaper layer is opaque edge to edge, so the catch-all blur above
 -- bought nothing there - and cost a fullscreen three-pass blur on every frame
 -- the desktop widgets changed it. With the Visualizer running that was every
 -- frame: GPU 81% with this rule absent, 62% with it (measured live, music
--- playing, 5120x1440).
+-- playing, 5120x1440). No region is published for it; there is nothing
+-- translucent on the surface to scope a blur to.
 hl.layer_rule({ match = { namespace = "quickshell:background" }, blur = false })
+hl.layer_rule({ match = { namespace = "quickshell:dock" }, blur = false })
+-- The frame bands are the same translucent colour as the bar's plate and the
+-- dock, which are blurred through a region; the bands take the same mechanism
+-- so the chrome reads as one piece. ScreenFrame.qml publishes the region.
+hl.layer_rule({ match = { namespace = "quickshell:screenframe" }, blur = false })
+-- And the transient surfaces: every OSD indicator sits in an elevation margin,
+-- and the overview surface carries two shadowed cards (the search widget and
+-- the overview itself). See WindowBlurRegion in OnScreenDisplay.qml /
+-- Overview.qml.
+hl.layer_rule({ match = { namespace = "quickshell:onScreenDisplay" }, blur = false })
+hl.layer_rule({ match = { namespace = "quickshell:overview" }, blur = false })
+-- Notification popups: each card carries its own shadow, so the whole-surface
+-- blur frosted every one of them. The shell publishes a region per card
+-- instead, leaving the gaps between them unblurred. See WindowBlurRegion in
+-- NotificationPopup.qml.
+hl.layer_rule({ match = { namespace = "quickshell:notificationPopup" }, blur = false })
+-- The on-screen keyboard and the wallpaper selector both draw a
+-- StyledRectangularShadow inside an elevation margin, and the catch-all blur
+-- above takes every pixel over ignore_alpha (0.05), which a shadow clears
+-- easily. See WindowBlurRegion in OnScreenKeyboard.qml / WallpaperSelector.qml.
+hl.layer_rule({ match = { namespace = "quickshell:osk" }, blur = false })
+hl.layer_rule({ match = { namespace = "quickshell:wallpaperSelector" }, blur = false })
+-- The popups those surfaces open (the tray menu, the dock's context menu,
+-- every tooltip) draw shadows too, and blur_popups above frosts them the same
+-- way. A region does not reach them: an ext-background-effect region belongs
+-- to a layer surface, and a popup is an xdg-popup that inherits its parent
+-- surface's rules, which is why this is keyed on the parents.
+--
+-- So threshold by alpha instead: below `ignore_alpha` a pixel is left
+-- unblurred, and the shadow and the body sit at different alphas. A region
+-- is subject to ignore_alpha too, so the threshold has to stay below the
+-- faintest body as well as above the shadow: 0.6 sits between a shadow's
+-- ~0.3 peak and a body at automatic transparency (alpha >= 0.78, capped in
+-- Appearance.qml). A manual background transparency above ~0.4 would unblur
+-- the panels themselves.
+for _, ns in ipairs({
+    "quickshell:bar",
+    "quickshell:verticalBar",
+    "quickshell:dock",
+    "quickshell:sidebarLeft",
+    "quickshell:sidebarRight",
+}) do
+    hl.layer_rule({ match = { namespace = ns }, ignore_alpha = 0.6 })
+end
+
 hl.layer_rule({ match = { namespace = "quickshell:verticalBar" }, animation = "slide" })
 hl.layer_rule({ match = { namespace = "quickshell:osk" }, order = -1 })
 -- Quickshell: waffles

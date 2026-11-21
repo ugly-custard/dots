@@ -161,6 +161,10 @@ MouseArea {
     implicitHeight: mainLayout.implicitHeight
     implicitWidth: mainLayout.implicitWidth
 
+    // The blurred body, published for the window's blur region (see
+    // WindowBlurRegion in WallpaperSelector.qml).
+    readonly property alias blurTarget: wallpaperGridBackground
+
     StyledRectangularShadow {
         target: wallpaperGridBackground
     }

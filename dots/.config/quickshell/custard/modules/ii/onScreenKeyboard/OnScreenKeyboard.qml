@@ -57,6 +57,16 @@ Scope { // Scope
                 item: oskBackground
             }
 
+            // Blur is scoped to the body rather than left to the surface: the
+            // catch-all blur frosts every pixel over `ignore_alpha`, and the
+            // shadow in the elevation margin sits well above that. Pairs with
+            // rules.lua turning the layerrule blur off for this namespace.
+            WindowBlurRegion {
+                targetWindow: oskRoot
+                regionItem: oskBackground
+                regionRadius: oskBackground.radius
+            }
+
             // Make it usable with other panels
             Component.onCompleted: {
                 GlobalFocusGrab.addPersistent(oskRoot);

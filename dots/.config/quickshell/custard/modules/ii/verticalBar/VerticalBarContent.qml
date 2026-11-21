@@ -35,6 +35,18 @@ Item {
     readonly property bool trayHasItems: SystemTray.items.values.length > 0
     readonly property bool isPanel: Config.options.bar.cornerStyle === 5
 
+    // The painted body shapes, exposed so the hosting window can scope its
+    // compositor blur region to them (see WindowBlurRegion in VerticalBar.qml).
+    // Same contract as BarContent's.
+    readonly property Item backgroundItem: barBackground
+    readonly property bool backgroundPainted: barBackground.fill.a > 0
+    readonly property Item centerPillItem: centerPill
+    readonly property bool centerPillPainted: centerPill.visible && centerPill.fill.a > 0
+    readonly property Item topMaterialPillItem: topMaterialPill
+    readonly property Item centerMaterialPillItem: centerMaterialPill
+    readonly property Item bottomMaterialPillItem: bottomMaterialPill
+    readonly property bool materialPillsPainted: root.useTabWrapper && root.materialPillBgColor.a > 0
+
     function filterLayout(layout) {
         if (trayHasItems) return layout
         return layout.filter(name => name !== "sysTray")

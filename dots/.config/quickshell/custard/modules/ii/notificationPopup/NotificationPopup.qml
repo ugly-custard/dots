@@ -43,6 +43,15 @@ Scope {
             item: listview.contentItem
         }
 
+        // One region per card: each card carries its own shadow, and the
+        // whole-surface blur frosted every one of them. Pairs with rules.lua
+        // turning the layerrule blur off for this namespace.
+        WindowBlurRegion {
+            targetWindow: root
+            regionItems: listview.cardItems
+            regionItemsRadius: Appearance.rounding.normal
+        }
+
         color: "transparent"
         implicitWidth: Appearance.sizes.notificationPopupWidth
 

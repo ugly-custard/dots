@@ -123,6 +123,28 @@ Scope {
                 Region { item: riseArea }
             }
 
+            // Blur only the painted body: the dock's drop shadow sits in the
+            // elevation margin around it, and the whole-surface layerrule blur
+            // frosted that margin too. Pairs with rules.lua turning the
+            // layerrule blur off for this namespace. No region when the
+            // background isn't painted: blurring a transparent rect frosts bare
+            // wallpaper. Published only while the dock is AT REST: a Region
+            // re-evaluates on its item's own geometry, and the dock hides by
+            // offsetting an ancestor (dockMouseArea), which the body never sees
+            // - so a hidden dock would leave a frosted silhouette where it
+            // rests. The frost lands when the dock has arrived and lifts the
+            // instant it starts to go.
+            WindowBlurRegion {
+                targetWindow: dockRoot
+                region: Region {
+                    item: Config.options.dock.showBackground && dockMouseArea.atRest ? dockVisualBackground : null
+                    topLeftRadius: dockVisualBackground.topLeftRadius
+                    topRightRadius: dockVisualBackground.topRightRadius
+                    bottomLeftRadius: dockVisualBackground.bottomLeftRadius
+                    bottomRightRadius: dockVisualBackground.bottomRightRadius
+                }
+            }
+
             readonly property bool magnifyHover: DockStyle.magnifying && (dockMouseArea.containsMouse || riseArea.containsMouse)
             property real magnifyAmp: dockRoot.magnifyHover ? 1 : 0
 
@@ -168,6 +190,9 @@ Scope {
                     ? (DockStyle.thickness - Config.options.dock.hoverRegionHeight - (dockRoot.hug ? dockRoot.gap : 0))
                     : (DockStyle.thickness + 1)
                 property real offset: dockRoot.reveal ? 0 : hiddenOffset
+                // The ANIMATED offset: at rest means the slide has finished,
+                // for the blur region above.
+                readonly property bool atRest: offset === 0
 
                 Behavior on offset {
                     animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)

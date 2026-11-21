@@ -114,6 +114,32 @@ Scope {
                 }
             }
 
+            // Blur only the two cards (search widget and workspace grid); their
+            // shadows sit in the elevation margins around them. Pairs with
+            // rules.lua turning the layerrule blur off for this namespace. The
+            // niri style paints no single card, so it contributes nothing.
+            //
+            // Gated on the card's own progress rather than the open flag: a
+            // region is frosted whether or not anything is drawn over it, so on
+            // the flag it would arrive a full entrance before the card and stay
+            // a full exit after it. It cannot fade, so it switches at the half
+            // way point of the card's opacity. The unscaled stand-ins below are
+            // the cards' resting rects; the region ignores the open scale too.
+            readonly property bool bodyFrosted: columnLayout.openProgress >= 0.5
+            WindowBlurRegion {
+                targetWindow: panelWindow
+                region: Region {
+                    Region {
+                        item: panelWindow.bodyFrosted ? searchMask : null
+                        radius: searchMask.card.radius
+                    }
+                    Region {
+                        item: (panelWindow.bodyFrosted && panelWindow.gridShown && gridMask.card !== gridMask.grid) ? gridMask : null
+                        radius: gridMask.card?.radius ?? 0
+                    }
+                }
+            }
+
             anchors {
                 top: true
                 bottom: true

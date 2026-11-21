@@ -14,6 +14,11 @@ Item {
     property alias from: valueProgressBar.from
     property alias to: valueProgressBar.to
 
+    // The painted pill, exposed so OnScreenDisplay.qml can scope its blur
+    // region to it. Its `full` radius is clamped by Region's corner
+    // normalization.
+    readonly property Item backgroundItem: valueIndicator
+
     implicitWidth: Appearance.sizes.osdWidth + 4 * Appearance.sizes.elevationMargin + 80
     implicitHeight: valueIndicator.implicitHeight + 2 * Appearance.sizes.elevationMargin
 

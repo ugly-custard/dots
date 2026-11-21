@@ -11,6 +11,43 @@ StyledListView { // Scrollable window
 
     spacing: 3
 
+    // The painted card of every realized delegate, for a caller that needs the
+    // list's painted area rather than its bounding box - the popup window's
+    // blur region (see NotificationPopup.qml). The bounding box would swallow
+    // the gaps between cards, and blurring a gap frosts bare wallpaper exactly
+    // where the card's shadow falls.
+    //
+    // Recomputed on membership changes only: a Region tracks its item's
+    // geometry itself, so cards resizing or sliding need no rebuild.
+    property var cardItems: []
+
+    function refreshCardItems(): void {
+        let items = [];
+        const children = root.contentItem?.children ?? [];
+        for (let i = 0; i < children.length; i++) {
+            // contentItem also holds children that are not delegates (the
+            // highlight items a ListView makes), which have no card.
+            const card = children[i]?.blurItem ?? null;
+            if (card)
+                items.push(card);
+        }
+        root.cardItems = items;
+    }
+
+    // Observe the delegates, not the model count: a delegate can be torn down
+    // and rebuilt while `count` reads 1 throughout (a notification times out,
+    // the popup hides, another arrives from the same app), and `count` is
+    // raised from the layout pass, which does not run while the popup's
+    // surface is down. Qt.callLater coalesces a burst and defers the read
+    // until the pass that built the delegates has finished.
+    Connections {
+        target: root.contentItem
+        function onChildrenChanged() {
+            Qt.callLater(root.refreshCardItems);
+        }
+    }
+    Component.onCompleted: Qt.callLater(root.refreshCardItems)
+
     model: ScriptModel {
         values: root.popup ? Notifications.popupAppNameList : Notifications.appNameList
     }

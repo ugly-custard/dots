@@ -115,6 +115,53 @@ Scope {
                 }
                 color: "transparent"
 
+                // Blur only the painted body shapes. The bar's drop shadow and
+                // the screen-rounding margin live outside these rects, so the
+                // compositor's blur can't frost them. Pairs with rules.lua
+                // turning the whole-surface layerrule blur off for this
+                // namespace. The RoundCorner decorators are left out: a region
+                // is a plain rect, so covering their transparent parts would
+                // frost bare wallpaper.
+                WindowBlurRegion {
+                    targetWindow: barRoot
+                    region: Region {
+                        Region {
+                            item: barContent.backgroundPainted ? barContent.backgroundItem : null
+                            radius: barContent.backgroundItem.radius
+                        }
+                        Region {
+                            item: barContent.centerPillPainted ? barContent.centerPillItem : null
+                            topLeftRadius: barContent.centerPillItem.topLeftRadius
+                            topRightRadius: barContent.centerPillItem.topRightRadius
+                            bottomLeftRadius: barContent.centerPillItem.bottomLeftRadius
+                            bottomRightRadius: barContent.centerPillItem.bottomRightRadius
+                        }
+                        // The M3 / tab wrappers. Their `full` radius (9999) is
+                        // clamped to the pill by Region's corner normalization.
+                        Region {
+                            item: barContent.materialPillsPainted && barContent.leftMaterialPillItem.visible ? barContent.leftMaterialPillItem : null
+                            topLeftRadius: barContent.leftMaterialPillItem.topLeftRadius
+                            topRightRadius: barContent.leftMaterialPillItem.topRightRadius
+                            bottomLeftRadius: barContent.leftMaterialPillItem.bottomLeftRadius
+                            bottomRightRadius: barContent.leftMaterialPillItem.bottomRightRadius
+                        }
+                        Region {
+                            item: barContent.materialPillsPainted && barContent.centerMaterialPillItem.visible ? barContent.centerMaterialPillItem : null
+                            topLeftRadius: barContent.centerMaterialPillItem.topLeftRadius
+                            topRightRadius: barContent.centerMaterialPillItem.topRightRadius
+                            bottomLeftRadius: barContent.centerMaterialPillItem.bottomLeftRadius
+                            bottomRightRadius: barContent.centerMaterialPillItem.bottomRightRadius
+                        }
+                        Region {
+                            item: barContent.materialPillsPainted && barContent.rightMaterialPillItem.visible ? barContent.rightMaterialPillItem : null
+                            topLeftRadius: barContent.rightMaterialPillItem.topLeftRadius
+                            topRightRadius: barContent.rightMaterialPillItem.topRightRadius
+                            bottomLeftRadius: barContent.rightMaterialPillItem.bottomLeftRadius
+                            bottomRightRadius: barContent.rightMaterialPillItem.bottomRightRadius
+                        }
+                    }
+                }
+
                 // Positioning
                 anchors {
                     top: !Config.options.bar.bottom

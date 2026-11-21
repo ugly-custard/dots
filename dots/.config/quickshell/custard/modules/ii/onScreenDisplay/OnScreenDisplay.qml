@@ -118,6 +118,18 @@ Scope {
                 item: osdValuesWrapper
             }
 
+            // Blur only the indicator's pill. Every indicator keeps an
+            // elevation margin inside this surface for its drop shadow, which
+            // the whole-surface blur frosted into a muddy fringe. Pairs with
+            // rules.lua turning the layerrule blur off for this namespace. The
+            // protection message is left out: its m3error fill is opaque, so a
+            // backdrop blur behind it can never show.
+            WindowBlurRegion {
+                targetWindow: osdRoot
+                regionItem: osdIndicatorLoader.item?.backgroundItem ?? null
+                regionRadius: osdIndicatorLoader.item?.backgroundItem?.radius ?? 0
+            }
+
             exclusionMode: ExclusionMode.Ignore
             exclusiveZone: 0
             margins {

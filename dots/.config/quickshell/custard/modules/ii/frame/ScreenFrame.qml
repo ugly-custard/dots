@@ -51,7 +51,12 @@ Scope {
             id: frameGroup
             required property var modelData
 
+            // Each band publishes its own blur region, gated on whether it
+            // paints, so the bands are frosted the same way as the bar's plate
+            // and the dock beside them rather than by the whole-surface layerrule
+            // (off for this namespace in rules.lua).
             PanelWindow { // top
+                id: topWin
                 screen: frameGroup.modelData
                 exclusionMode: ExclusionMode.Normal
                 exclusiveZone: root.frameVisibleFor("top") ? root.frameThickness : 0
@@ -64,11 +69,13 @@ Scope {
                 mask: Region { item: root.edgeNeedsInput("top") ? topRect : null }
 
                 Rectangle { id: topRect; anchors.fill: parent; color: root.frameColor; visible: root.frameVisibleFor("top") }
+                WindowBlurRegion { targetWindow: topWin; regionItem: topRect.visible ? topRect : null }
 
                 FrameHoverArea { side: "top"; screenName: frameGroup.modelData.name }
             }
 
             PanelWindow { // bottom
+                id: bottomWin
                 screen: frameGroup.modelData
                 exclusionMode: ExclusionMode.Normal
                 exclusiveZone: root.frameVisibleFor("bottom") ? root.frameThickness : 0
@@ -81,11 +88,13 @@ Scope {
                 mask: Region { item: root.edgeNeedsInput("bottom") ? bottomRect : null }
 
                 Rectangle { id: bottomRect; anchors.fill: parent; color: root.frameColor; visible: root.frameVisibleFor("bottom") }
+                WindowBlurRegion { targetWindow: bottomWin; regionItem: bottomRect.visible ? bottomRect : null }
 
                 FrameHoverArea { side: "bottom"; screenName: frameGroup.modelData.name }
             }
 
             PanelWindow { // left
+                id: leftWin
                 screen: frameGroup.modelData
                 exclusionMode: ExclusionMode.Normal
                 exclusiveZone: root.frameVisibleFor("left") ? root.frameThickness : 0
@@ -98,11 +107,13 @@ Scope {
                 mask: Region { item: root.edgeNeedsInput("left") ? leftRect : null }
 
                 Rectangle { id: leftRect; anchors.fill: parent; color: root.frameColor; visible: root.frameVisibleFor("left") }
+                WindowBlurRegion { targetWindow: leftWin; regionItem: leftRect.visible ? leftRect : null }
 
                 FrameHoverArea { side: "left"; screenName: frameGroup.modelData.name }
             }
 
             PanelWindow { // right
+                id: rightWin
                 screen: frameGroup.modelData
                 exclusionMode: ExclusionMode.Normal
                 exclusiveZone: root.frameVisibleFor("right") ? root.frameThickness : 0
@@ -115,6 +126,7 @@ Scope {
                 mask: Region { item: root.edgeNeedsInput("right") ? rightRect : null }
 
                 Rectangle { id: rightRect; anchors.fill: parent; color: root.frameColor; visible: root.frameVisibleFor("right") }
+                WindowBlurRegion { targetWindow: rightWin; regionItem: rightRect.visible ? rightRect : null }
 
                 FrameHoverArea { side: "right"; screenName: frameGroup.modelData.name }
             }

@@ -65,6 +65,48 @@ Scope {
                 mask: Region { item: hoverMaskRegion }
                 color: "transparent"
 
+                // Blur only the painted body shapes - same treatment as the
+                // horizontal bar (see Bar.qml for the full rationale). Pairs
+                // with rules.lua turning the whole-surface layerrule blur off
+                // for this namespace.
+                WindowBlurRegion {
+                    targetWindow: barRoot
+                    region: Region {
+                        Region {
+                            item: barContent.backgroundPainted ? barContent.backgroundItem : null
+                            radius: barContent.backgroundItem.radius
+                        }
+                        Region {
+                            item: barContent.centerPillPainted ? barContent.centerPillItem : null
+                            topLeftRadius: barContent.centerPillItem.topLeftRadius
+                            topRightRadius: barContent.centerPillItem.topRightRadius
+                            bottomLeftRadius: barContent.centerPillItem.bottomLeftRadius
+                            bottomRightRadius: barContent.centerPillItem.bottomRightRadius
+                        }
+                        Region {
+                            item: barContent.materialPillsPainted && barContent.topMaterialPillItem.visible ? barContent.topMaterialPillItem : null
+                            topLeftRadius: barContent.topMaterialPillItem.topLeftRadius
+                            topRightRadius: barContent.topMaterialPillItem.topRightRadius
+                            bottomLeftRadius: barContent.topMaterialPillItem.bottomLeftRadius
+                            bottomRightRadius: barContent.topMaterialPillItem.bottomRightRadius
+                        }
+                        Region {
+                            item: barContent.materialPillsPainted && barContent.centerMaterialPillItem.visible ? barContent.centerMaterialPillItem : null
+                            topLeftRadius: barContent.centerMaterialPillItem.topLeftRadius
+                            topRightRadius: barContent.centerMaterialPillItem.topRightRadius
+                            bottomLeftRadius: barContent.centerMaterialPillItem.bottomLeftRadius
+                            bottomRightRadius: barContent.centerMaterialPillItem.bottomRightRadius
+                        }
+                        Region {
+                            item: barContent.materialPillsPainted && barContent.bottomMaterialPillItem.visible ? barContent.bottomMaterialPillItem : null
+                            topLeftRadius: barContent.bottomMaterialPillItem.topLeftRadius
+                            topRightRadius: barContent.bottomMaterialPillItem.topRightRadius
+                            bottomLeftRadius: barContent.bottomMaterialPillItem.bottomLeftRadius
+                            bottomRightRadius: barContent.bottomMaterialPillItem.bottomRightRadius
+                        }
+                    }
+                }
+
                 anchors {
                     left: !Config.options.bar.bottom
                     right: Config.options.bar.bottom

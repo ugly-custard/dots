@@ -59,6 +59,17 @@ Scope {
                 item: content
             }
 
+            // The selector's card carries its own shadow, and the catch-all
+            // surface blur frosted it. The region covers the card and not the
+            // elevation margin the shadow lives in. It is withdrawn the moment
+            // the selector closes: the card slides out by moving `content`, an
+            // ancestor the region cannot follow.
+            WindowBlurRegion {
+                targetWindow: panelWindow
+                regionItem: GlobalStates.wallpaperSelectorOpen ? content.blurTarget : null
+                regionRadius: content.blurTarget.radius
+            }
+
             implicitHeight: Appearance.sizes.wallpaperSelectorHeight
             implicitWidth: Appearance.sizes.wallpaperSelectorWidth
 

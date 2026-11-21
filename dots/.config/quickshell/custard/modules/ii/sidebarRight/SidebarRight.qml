@@ -1,6 +1,7 @@
 import qs
 import qs.services
 import qs.modules.common
+import qs.modules.common.widgets
 import QtQuick
 import Quickshell.Io
 import Quickshell
@@ -68,6 +69,18 @@ Scope {
         WlrLayershell.namespace: "quickshell:sidebarRight"
         WlrLayershell.keyboardFocus: GlobalStates.sidebarRightOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
         color: "transparent"
+
+        // Blur only the panel body (exposed by SidebarRightContent) - the drop
+        // shadow in the elevation margin stays outside the region, so the
+        // compositor's blur can't frost it. Pairs with rules.lua turning the
+        // whole-surface layerrule blur off for this namespace. On Hyprland the
+        // slide is the layer animation, which moves the whole surface and the
+        // region with it.
+        WindowBlurRegion {
+            targetWindow: panelWindow
+            regionItem: sidebarContentLoader.item?.backgroundItem ?? null
+            regionRadius: sidebarContentLoader.item?.backgroundItem?.radius ?? 0
+        }
 
         anchors {
             top: true

@@ -30,6 +30,20 @@ Item {
         : Appearance.colors.colUiBackground
     readonly property real centerPillX: centerPill.x
     readonly property real centerPillWidth: centerPill.width
+
+    // The painted body shapes, exposed so the hosting window can scope its
+    // compositor blur region to them (see WindowBlurRegion in Bar.qml). The
+    // "painted" flags mirror each shape's own fill/visible condition: a blur
+    // region is a plain rect, so covering an unpainted (transparent) shape
+    // would frost the bare wallpaper behind it.
+    readonly property Item backgroundItem: barBackground
+    readonly property bool backgroundPainted: barBackground.fill.a > 0
+    readonly property Item centerPillItem: centerPill
+    readonly property bool centerPillPainted: centerPill.visible && centerPill.fill.a > 0
+    readonly property Item leftMaterialPillItem: leftMaterialPill
+    readonly property Item centerMaterialPillItem: centerMaterialPill
+    readonly property Item rightMaterialPillItem: rightMaterialPill
+    readonly property bool materialPillsPainted: root.useTabWrapper && root.materialPillBgColor.a > 0
     readonly property bool isPanel: Config.options.bar.cornerStyle === 5
     readonly property var diLeftWidgets:  filterLayout(Config.options.bar.dynamicIsland.leftWidgets ?? [])
     readonly property var diRightWidgets: filterLayout(Config.options.bar.dynamicIsland.rightWidgets ?? [])
