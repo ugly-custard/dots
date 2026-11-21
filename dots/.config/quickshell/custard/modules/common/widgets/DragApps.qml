@@ -167,9 +167,13 @@ Item {
                 windows: slotItem.appEntry?.toplevels ?? []
                 onClicked: {
                     if (!dockBtn.focusNextWindow())
-                        slotItem.deskEntry?.execute()
+                        dockBtn.launch()
                 }
-                middleClickAction: () => { slotItem.deskEntry?.execute() }
+                middleClickAction: () => dockBtn.launch()
+                function launch() {
+                    DockLaunchTracker.markLaunching(slotItem.appId)
+                    slotItem.deskEntry?.execute()
+                }
                 altAction:         () => { root.contextMenu?.open(dockBtn, slotItem.appId) }
 
                 DockTooltip {
@@ -179,11 +183,18 @@ Item {
                     contextMenu: root.contextMenu
                 }
 
-                contentItem: DockAppIcon {
-                    anchors.centerIn: parent
-                    iconSource: SystemAppearance.iconPath(AppSearch.guessIcon(slotItem.appId), "image-missing")
-                    windowCount: slotItem.appEntry?.toplevels?.length ?? 0
-                    active: slotItem.appActive
+                contentItem: DockIconMotion {
+                    hovered: dockBtn.hovered
+                    pressed: dockBtn.down
+                    dragging: root._dragging
+                    launching: DockLaunchTracker.isLaunching(slotItem.appId)
+
+                    DockAppIcon {
+                        anchors.centerIn: parent
+                        iconSource: SystemAppearance.iconPath(AppSearch.guessIcon(slotItem.appId), "image-missing")
+                        windowCount: slotItem.appEntry?.toplevels?.length ?? 0
+                        active: slotItem.appActive
+                    }
                 }
             }
 
@@ -574,12 +585,12 @@ Item {
                                             visible: !previewPopup.mergedHeader
                                             contentWidth: parent.width - anchors.margins * 2
 
-                                            StyledText {
+                                            // Five browser windows elided at this width are five identical rows.
+                                            MarqueeText {
                                                 Layout.margins: 5
                                                 Layout.fillWidth: true
                                                 font.pixelSize: Appearance.font.pixelSize.small
-                                                text: windowButton.modelData?.title
-                                                elide: Text.ElideRight
+                                                text: windowButton.modelData?.title ?? ""
                                                 color: DockStyle.popupTextColor
                                             }
 

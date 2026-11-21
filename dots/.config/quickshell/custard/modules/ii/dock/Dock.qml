@@ -11,6 +11,7 @@ import Quickshell.Io
 import Quickshell
 import Quickshell.Widgets
 import Quickshell.Wayland
+import "dock_occupancy.js" as DockOccupancy
 
 Scope {
     id: root
@@ -82,8 +83,13 @@ Scope {
                     || (Config.options?.dock.hoverToReveal && (dockMouseArea.containsMouse || GlobalStates.isFrameHovered(dockRoot.screen?.name, dockRoot.position)))
                     || activeApps.requestDockShow
                     || dragSlots.requestDockShow
-                    || (!ToplevelManager.activeToplevel?.activated)
+                    || !(ToplevelManager.activeToplevel?.activated && dockRoot.dockOccupied)
             }
+            // Hidden for a focused window only when a window is in the dock's
+            // way: a tiled one, or a floating one within the dock's strip.
+            readonly property bool dockOccupied: DockOccupancy.edgeOccupied(HyprlandData.windowList,
+                HyprlandData.monitors.find(m => m.name === (dockRoot.screen?.name ?? "")) ?? null,
+                dockRoot.position, DockStyle.thickness + Appearance.sizes.hyprlandGapsOut * 2)
 
             exclusiveZone: (root.pinned && !fullscreenOnThisMonitor)
                 ? DockStyle.zone

@@ -45,10 +45,13 @@ DockButton {
     windows: appToplevel.toplevels
     onClicked: {
         if (!root.focusNextWindow())
-            root.desktopEntry?.execute();
+            root.launch();
     }
 
-    middleClickAction: () => {
+    middleClickAction: () => root.launch()
+
+    function launch() {
+        DockLaunchTracker.markLaunching(appToplevel.appId);
         root.desktopEntry?.execute();
     }
 
@@ -65,12 +68,18 @@ DockButton {
 
     contentItem: Loader {
         active: !isSeparator
-        sourceComponent: DockAppIcon {
-            anchors.centerIn: parent
-            iconSource: SystemAppearance.iconPath(AppSearch.guessIcon(appToplevel.appId), "image-missing")
-            iconSize: root.iconSize
-            windowCount: appToplevel.toplevels.length
-            active: root.appIsActive
+        sourceComponent: DockIconMotion {
+            hovered: root.hovered
+            pressed: root.down
+            launching: DockLaunchTracker.isLaunching(root.appToplevel.appId)
+
+            DockAppIcon {
+                anchors.centerIn: parent
+                iconSource: SystemAppearance.iconPath(AppSearch.guessIcon(appToplevel.appId), "image-missing")
+                iconSize: root.iconSize
+                windowCount: appToplevel.toplevels.length
+                active: root.appIsActive
+            }
         }
     }
 }
