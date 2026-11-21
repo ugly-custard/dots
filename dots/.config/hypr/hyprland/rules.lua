@@ -278,6 +278,9 @@ hl.layer_rule({ match = { namespace = "quickshell:overview" }, blur = false })
 -- instead, leaving the gaps between them unblurred. See WindowBlurRegion in
 -- NotificationPopup.qml.
 hl.layer_rule({ match = { namespace = "quickshell:notificationPopup" }, blur = false })
+-- The bar popups' shared card (BarPopupOverlay.qml) sits on a screen-sized
+-- surface with its own shadow; the card publishes its region.
+hl.layer_rule({ match = { namespace = "quickshell:barPopup" }, blur = false })
 -- The on-screen keyboard and the wallpaper selector both draw a
 -- StyledRectangularShadow inside an elevation margin, and the catch-all blur
 -- above takes every pixel over ignore_alpha (0.05), which a shadow clears

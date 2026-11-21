@@ -31,7 +31,15 @@ Item {
         if (unpinnedItems.length == 0) root.closeOverflowMenu()
     }
 
-    function grabFocus() { focusGrab.active = true }
+    // Only one focus grab holds at a time. While the overflow sits on the
+    // shared card the overlay already grabs for the bar, the card and this
+    // menu (extraGrabWindows); a second grab makes the compositor drop one,
+    // and the loser's cleared closed the menu half a second after it opened.
+    function grabFocus() {
+        if (overflowPopup.surfaceWindow)
+            return;
+        focusGrab.active = true
+    }
     function setExtraWindowAndGrabFocus(window) {
         if (root.activeMenu && root.activeMenu !== window) {
             if (typeof root.activeMenu.close === "function")
@@ -44,14 +52,12 @@ Item {
     function releaseFocus() { focusGrab.active = false }
     function closeOverflowMenu() { focusGrab.active = false }
 
-    onTrayOverflowOpenChanged: {
-        if (root.trayOverflowOpen) root.grabFocus()
-    }
-
+    // Tray context menus are real windows of their own and keep this grab; the
+    // overflow's card is grabbed by the overlay that owns its surface.
     HyprlandFocusGrab {
         id: focusGrab
         active: false
-        windows: [trayOverflowLayout.QsWindow?.window, root.activeMenu]
+        windows: [root.QsWindow?.window, root.activeMenu].filter(window => window)
         onCleared: {
             root.trayOverflowOpen = false
             if (root.activeMenu) {
@@ -107,7 +113,20 @@ Item {
             StyledPopup {
                 id: overflowPopup
                 hoverTarget: trayOverflowButton
-                active: root.trayOverflowOpen && root.unpinnedItems.length > 0
+                // Click-toggled: held open explicitly, and dismissed by the
+                // overlay's grab asking rather than writing the bound flag.
+                pinnedOpen: root.trayOverflowOpen && root.unpinnedItems.length > 0
+                onDismissRequested: root.trayOverflowOpen = false
+                extraGrabWindows: root.activeMenu ? [root.activeMenu] : []
+                // The delegates' menus are anchored to the card's window; let
+                // them go before the card unparents.
+                onAboutToRelease: {
+                    if (root.activeMenu) {
+                        root.activeMenu.close()
+                        root.activeMenu = null
+                    }
+                    root.trayOverflowOpen = false
+                }
 
                 GridLayout {
                     id: trayOverflowLayout
