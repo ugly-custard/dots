@@ -11,6 +11,29 @@ StyledListView { // Scrollable window
 
     spacing: 3
 
+    // Entrance transitions only while the view is on screen: a delegate
+    // built while hidden started its add transition (opacity and scale from
+    // 0) and the transition never advanced, leaving cards stuck part-faded.
+    // A view that is not visible adds its cards at rest, and coming on
+    // screen settles anything a transition left half way.
+    animateAppearance: root.visible
+    onVisibleChanged: {
+        if (root.visible)
+            Qt.callLater(root.settleDelegates);
+    }
+    function settleDelegates(): void {
+        const children = root.contentItem?.children ?? [];
+        for (let i = 0; i < children.length; i++) {
+            const card = children[i];
+            if (!card?.blurItem)
+                continue;
+            if (card.opacity < 1)
+                card.opacity = 1;
+            if (card.scale !== 1)
+                card.scale = 1;
+        }
+    }
+
     // The painted card of every realized delegate, for a caller that needs the
     // list's painted area rather than its bounding box - the popup window's
     // blur region (see NotificationPopup.qml). The bounding box would swallow

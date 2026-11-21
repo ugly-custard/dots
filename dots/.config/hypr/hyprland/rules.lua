@@ -204,7 +204,7 @@ hl.layer_rule({ match = { namespace = "quickshell:editMode" }, ignore_alpha = 1 
 hl.layer_rule({ match = { namespace = "quickshell:editMode" }, no_anim = true })
 hl.layer_rule({ match = { namespace = "quickshell:screenCorners" }, animation = "popin 120%" })
 hl.layer_rule({ match = { namespace = "quickshell:lockWindowPusher" }, no_anim = true })
-hl.layer_rule({ match = { namespace = "quickshell:notificationPopup" }, animation = "fade" })
+hl.layer_rule({ match = { namespace = "quickshell:notificationPopup" }, no_anim = true })
 hl.layer_rule({ match = { namespace = "quickshell:overlay" }, no_anim = true })
 hl.layer_rule({ match = { namespace = "quickshell:overlay" }, ignore_alpha = 1 })
 -- The overview owns its own entrance and exit in QML (Overview.qml: the

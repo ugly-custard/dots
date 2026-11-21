@@ -13,7 +13,9 @@ Scope {
 
     PanelWindow {
         id: root
-        visible: (Notifications.popupList.length > 0) && !GlobalStates.screenLocked && !GlobalStates.dynamicIslandEnabled
+        // Up while a card is still leaving too: a window that hid on the
+        // count cut the last card's exit animation to a blink.
+        visible: (Notifications.popupList.length > 0 || listview.cardItems.length > 0) && !GlobalStates.screenLocked && !GlobalStates.dynamicIslandEnabled
         screen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? null
 
         property string position: {
@@ -62,8 +64,31 @@ Scope {
             anchors.topMargin: 4
             anchors.bottomMargin: 4
             width: Appearance.sizes.notificationPopupWidth
+            // A ListView runs its add/remove/displaced transitions only for
+            // delegates inside its viewport. Anchored on one edge only, the
+            // list was 0 px tall: every card sat outside it and popped in and
+            // out with no motion. The screen's height rather than the
+            // window's: the first card is laid out before the surface is
+            // configured, while the window still reads 0.
+            height: (root.screen?.height ?? root.height) - anchors.topMargin - anchors.bottomMargin
             popup: true
             verticalLayoutDirection: root.isBottom ? ListView.BottomToTop : ListView.TopToBottom
+            // The exit (StyledListView's remove) reversed: a card slides in
+            // from the screen edge while fading in, instead of the list's
+            // pop-in, which read as a plain fade at this size.
+            add: Transition {
+                animations: listview.animateAppearance ? [
+                    Appearance.animation.elementMove.numberAnimation.createObject(this, {
+                        property: "x",
+                        from: listview.width + listview.removeOvershoot,
+                    }),
+                    Appearance.animation.elementMove.numberAnimation.createObject(this, {
+                        property: "opacity",
+                        from: 0,
+                        to: 1,
+                    })
+                ] : []
+            }
 
             states: [
                 State {
