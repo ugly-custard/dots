@@ -229,12 +229,10 @@ hl.layer_rule({ match = { namespace = "quickshell:screenshot" }, no_anim = true 
 hl.layer_rule({ match = { namespace = "quickshell:session" }, blur = true })
 hl.layer_rule({ match = { namespace = "quickshell:session" }, no_anim = true })
 hl.layer_rule({ match = { namespace = "quickshell:session" }, ignore_alpha = 0 })
--- The sidebars' surfaces stay mapped and the panels slide in QML (EdgeSlide,
--- on tiers pinned to the layersIn/layersOut this used to draw), so there is
--- no map to animate. The slide rules these replaced fired only on map, which
--- on a persistent surface is once, at startup, on an empty window.
-hl.layer_rule({ match = { namespace = "quickshell:sidebarRight" }, no_anim = true })
-hl.layer_rule({ match = { namespace = "quickshell:sidebarLeft" }, no_anim = true })
+-- pC's sidebars map and unmap on open/close, so Hyprland's layer animation is the slide.
+-- (ImI kept them mapped and slid them in QML, which is why it had no_anim here.)
+hl.layer_rule({ match = { namespace = "quickshell:sidebarRight" }, animation = "slide right" })
+hl.layer_rule({ match = { namespace = "quickshell:sidebarLeft" }, animation = "slide left" })
 -- The wallpaper layer is opaque edge to edge, so the catch-all blur above
 -- bought nothing there - and cost a fullscreen three-pass blur on every frame
 -- the desktop widgets changed it. With the Visualizer running that was every
