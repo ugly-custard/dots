@@ -28,7 +28,10 @@ Scope {
             && (Config.options.appearance.fakeScreenRounding === 1 || (Config.options.appearance.fakeScreenRounding === 2 && !fullscreen))
         readonly property real frameInset: Config.options.bar.frameThickness
         readonly property bool showFrameCorner: Config.options.bar.showFrame && !fullscreen
-        visible: showFakeRounding || Config.options.sidebar.cornerOpen.enable || showFrameCorner
+        // Not gated on `fullscreen`: hiding a layer-shell window destroys its surface, so
+        // fullscreen only blanks the contents below and the window stays mapped.
+        visible: (Config.options.bar.cornerStyle !== 5 && Config.options.appearance.fakeScreenRounding !== 0)
+            || Config.options.sidebar.cornerOpen.enable || Config.options.bar.showFrame
         property var corner
 
         exclusionMode: ExclusionMode.Ignore
@@ -163,10 +166,23 @@ Scope {
             required property var modelData
             property HyprlandMonitor monitor: Hyprland.monitorFor(modelData)
 
-            // Hide when fullscreen
-            property list<HyprlandWorkspace> workspacesForMonitor: Hyprland.workspaces.values.filter(workspace => workspace.monitor && workspace.monitor.name == monitor.name)
-            property var activeWorkspaceWithFullscreen: workspacesForMonitor.filter(workspace => ((workspace.toplevels.values.filter(window => window.wayland?.fullscreen)[0] != undefined) && workspace.active))[0]
-            property bool fullscreen: activeWorkspaceWithFullscreen != undefined
+            readonly property bool monitorHasFullscreen: HyprlandData.fullscreenByMonitorName[monitor?.name ?? ""] ?? false
+            // Debounced like the background so flipping past a fullscreen workspace
+            // does not blink the corners; restoring is immediate.
+            property bool fullscreen: false
+            onMonitorHasFullscreenChanged: {
+                if (monitorHasFullscreen)
+                    fullscreenDelay.restart();
+                else {
+                    fullscreenDelay.stop();
+                    fullscreen = false;
+                }
+            }
+            Timer {
+                id: fullscreenDelay
+                interval: 400
+                onTriggered: monitorScope.fullscreen = monitorScope.monitorHasFullscreen
+            }
             // A special workspace open on top of the fullscreen window should bring corners back,
             // same reasoning as the bar's layer fix: fullscreen only buries them when nothing else is above it.
             property var thisMonitorData: HyprlandData.monitors.find(m => m.name === monitor.name)

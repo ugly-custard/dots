@@ -41,13 +41,31 @@ Variants {
         property string currentShader: "pixelate"
         property string wallpaperAnimation: Config.options.background.wallpaperAnimation ?? "random"
 
-        property list<HyprlandWorkspace> workspacesForMonitor: Hyprland.workspaces.values.filter(workspace => workspace.monitor && workspace.monitor.name == monitor.name)
-        property var activeWorkspaceWithFullscreen: workspacesForMonitor.filter(workspace => ((workspace.toplevels.values.filter(window => window.wayland?.fullscreen)[0] != undefined) && workspace.active))[0]
+        readonly property bool monitorHasFullscreen:
+            HyprlandData.fullscreenByMonitorName[bgRoot.monitor?.name ?? ""] ?? false
+        // Never `visible: false`: under WlrLayershell that destroys the surface and its
+        // GL context, which strobes the wallpaper when flipping past a fullscreen workspace.
         visible: true
 
-        readonly property bool hiddenForFullscreen: !GlobalStates.screenLocked
-            && (activeWorkspaceWithFullscreen != undefined)
-            && Config?.options.background.hideWhenFullscreen
+        // Debounced so flipping through workspaces does not suppress and restore the
+        // wallpaper each step; restoring is deliberately immediate.
+        property bool suppressedForFullscreen: false
+        readonly property bool hiddenForFullscreen: bgRoot.suppressedForFullscreen
+            && !GlobalStates.screenLocked
+            && (Config?.options.background.hideWhenFullscreen ?? true)
+        onMonitorHasFullscreenChanged: {
+            if (bgRoot.monitorHasFullscreen)
+                fullscreenSuppressDelay.restart();
+            else {
+                fullscreenSuppressDelay.stop();
+                bgRoot.suppressedForFullscreen = false;
+            }
+        }
+        Timer {
+            id: fullscreenSuppressDelay
+            interval: 400
+            onTriggered: bgRoot.suppressedForFullscreen = bgRoot.monitorHasFullscreen
+        }
 
         property HyprlandMonitor monitor: Hyprland.monitorFor(modelData)
 

@@ -23,6 +23,21 @@ Singleton {
     property var monitors: []
     property var layers: ({})
 
+    // True while a fullscreen (not just maximized) client sits on that monitor's
+    // active workspace, keyed by monitor name. Hyprland reports fullscreen as an
+    // int: 0 none, 1 maximized, 2 fullscreen, 3 both. `HyprlandWorkspace.hasFullscreen`
+    // is set for maximized windows too, and a toplevel's `wayland.fullscreen` is what
+    // the client asked for, not what the compositor did; only this integer separates them.
+    readonly property var fullscreenByMonitorName: {
+        const out = ({});
+        for (const mon of root.monitors) {
+            out[mon.name] = root.windowList.some(w => w.monitor === mon.id
+                && w.workspace?.id === mon.activeWorkspace?.id
+                && w.fullscreen >= 2);
+        }
+        return out;
+    }
+
     // Convenient stuff
 
     function toplevelsForWorkspace(workspace) {
