@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import qs
 import qs.modules.common
 import qs.modules.common.utils
 import qs.modules.common.functions
@@ -35,6 +36,7 @@ PanelWindow {
     property var selectionMode: RegionSelection.SelectionMode.RectCorners
     property var phase: RegionSelection.Phase.Select
     signal dismiss()
+    signal announcedSnipRequested(var command)
 
     // Styles
     property string screenshotDir: Directories.screenshotTemp
@@ -282,6 +284,7 @@ PanelWindow {
         if (root.regionWidth <= 0 || root.regionHeight <= 0) {
             console.warn("[Region Selector] Invalid region size, skipping snip.");
             root.dismiss();
+            return;
         }
 
         // Clamp region to screen bounds
@@ -295,9 +298,16 @@ PanelWindow {
             root.action = RegionSelection.SnipAction.Edit;
         }
         
+        const screenshotAction = root.getScreenshotAction();
+        // Only a plain copy leaves an image file behind; edit pipes to the
+        // annotator's stdin and the rest consume the crop.
+        const announce = screenshotAction === ScreenshotAction.Action.Copy
+            && Config.options.screenshotResult.enable;
+        // A clipboard-only copy still needs a file for the result card, so it
+        // goes through the save branch into the scratch dir, which the card
+        // deletes on timeout or discard.
         const screenshotDir = Config.options.screenSnip.savePath !== "" ? //
-            Config.options.screenSnip.savePath : "";
-        var screenshotAction = root.getScreenshotAction();
+            Config.options.screenSnip.savePath : (announce ? root.screenshotDir : "");
         const command = ScreenshotAction.getCommand(
             root.regionX * root.monitorScale, //
             root.regionY * root.monitorScale, //
@@ -309,7 +319,13 @@ PanelWindow {
             Config.options.screenRecord.systemAudio, //
             Config.options.screenRecord.microphone
         )
-        Quickshell.execDetached(command);
+        if (announce) {
+            // $savePath is the name ScreenshotAction's save branch mints;
+            // printing it after a successful write is the completion signal.
+            root.announcedSnipRequested(["bash", "-c", command[2] + ` && printf '%s' "$savePath"`]);
+        } else {
+            Quickshell.execDetached(command);
+        }
         if (root.action == RegionSelection.SnipAction.Record || root.action == RegionSelection.SnipAction.RecordWithSound) {
             root.phase = RegionSelection.Phase.Post
             root.selectionMode = RegionSelection.SelectionMode.RectCorners
@@ -530,27 +546,72 @@ PanelWindow {
             id: regionSelectionControls
             z: 10
             visible: root.phase === RegionSelection.Phase.Select
-            anchors {
-                horizontalCenter: parent.horizontalCenter
-                bottom: parent.bottom
-                bottomMargin: -height
+            readonly property real margin: 8
+            property bool shown: false
+            property bool moved: false
+            x: (parent.width - width) / 2
+            // A binding, not an assignment on show: the row's height is still
+            // settling then. Parked off the remembered edge until shown, which
+            // gives the entrance slide.
+            y: !shown ? (GlobalStates.regionToolbarAtTop ? -height : parent.height)
+                : edgeY(GlobalStates.regionToolbarAtTop)
+            opacity: shown && !root.dragging ? 1 : 0
+            function edgeY(top) {
+                return top ? margin : parent.height - height - margin;
             }
-            opacity: 0
+            function toggleEdge() {
+                // After a drag, a click snaps to the nearer edge; only when it
+                // already sits at an edge does a click flip to the other one.
+                GlobalStates.regionToolbarAtTop = moved
+                    ? y + height / 2 < parent.height / 2
+                    : !GlobalStates.regionToolbarAtTop;
+                moved = false;
+                // A drag overwrote the bindings; restore them so it snaps back.
+                x = Qt.binding(() => (parent.width - width) / 2);
+                y = Qt.binding(() => edgeY(GlobalStates.regionToolbarAtTop));
+            }
             Connections {
                 target: root
                 function onVisibleChanged() {
                     if (!visible) return;
-                    regionSelectionControls.anchors.bottomMargin = 8;
-                    regionSelectionControls.opacity = 1;
+                    regionSelectionControls.shown = true;
                 }
             }
             Behavior on opacity {
                 animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
             }
-            Behavior on anchors.bottomMargin {
+            Behavior on y {
+                // Animating every drag step would make the toolbar lag the cursor.
+                enabled: !moveDrag.active
+                animation: Appearance.animation.elementMove.numberAnimation.createObject(this)
+            }
+            Behavior on x {
+                // Off before show so the width settling doesn't slide it sideways.
+                enabled: regionSelectionControls.shown && !moveDrag.active
                 animation: Appearance.animation.elementMove.numberAnimation.createObject(this)
             }
             spacing: 6
+
+            ToolbarPairedFab {
+                anchors.verticalCenter: parent.verticalCenter
+                iconText: "drag_indicator"
+                onClicked: regionSelectionControls.toggleEdge()
+                StyledToolTip {
+                    text: Translation.tr("Click to move to the other edge, drag to place")
+                }
+                // On the button's parent chain, so a plain click still reaches the
+                // button; the handler only takes over once the drag threshold is
+                // crossed, which cancels the click.
+                DragHandler {
+                    id: moveDrag
+                    target: regionSelectionControls
+                    xAxis.minimum: 0
+                    xAxis.maximum: regionSelectionControls.parent.width - regionSelectionControls.width
+                    yAxis.minimum: 0
+                    yAxis.maximum: regionSelectionControls.parent.height - regionSelectionControls.height
+                    onActiveChanged: if (active) regionSelectionControls.moved = true
+                }
+            }
 
             OptionsToolbar {
                 Synchronizer on action {

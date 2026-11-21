@@ -29,8 +29,26 @@ Scope {
                 onDismiss: root.dismiss()
                 action: root.action
                 selectionMode: root.selectionMode
+                onAnnouncedSnipRequested: command => root.runAnnouncedSnip(command)
             }
         }
+    }
+
+    // Lives in the Scope, not the per-screen window: dismissing the selector
+    // destroys the window, which would kill the copy before it reports the
+    // file it wrote. The command prints that path as its last act.
+    Process {
+        id: announcedSnipProc
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const path = text.trim();
+                if (path !== "") ScreenshotEvents.emitIfValid(path);
+            }
+        }
+    }
+    function runAnnouncedSnip(command) {
+        announcedSnipProc.command = command;
+        announcedSnipProc.running = true;
     }
 
     function screenshot() {
