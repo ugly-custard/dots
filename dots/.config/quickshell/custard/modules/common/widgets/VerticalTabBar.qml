@@ -2,17 +2,21 @@ pragma ComponentBehavior: Bound
 import qs.modules.common
 import qs.services
 import QtQuick
-import QtQuick.Controls
 import QtQuick.Layouts
 import qs.modules.common.widgets
 
 Item {
     id: root
-    property alias currentIndex: tabBar.currentIndex
+
+    // Drawn, never written here: assigning to a bound property would break the
+    // call site's binding, so a click asks the owner (the SwipeView) to move.
+    property int currentIndex: 0
+    signal currentIndexRequested(int index)
+
     required property var tabButtonList
-    function incrementCurrentIndex() { tabBar.incrementCurrentIndex() }
-    function decrementCurrentIndex() { tabBar.decrementCurrentIndex() }
-    function setCurrentIndex(index)  { tabBar.setCurrentIndex(index) }
+    function incrementCurrentIndex() { root.currentIndexRequested(root.currentIndex + 1) }
+    function decrementCurrentIndex() { root.currentIndexRequested(root.currentIndex - 1) }
+    function setCurrentIndex(index)  { root.currentIndexRequested(index) }
 
     property real cardHeight: 30
     property bool expanded: false
@@ -22,7 +26,7 @@ Item {
         : cardHeight
 
     Behavior on implicitHeight {
-        NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+        NumberAnimation { duration: Appearance.animation.elementMoveFast.duration; easing.type: Easing.OutCubic }
     }
 
     Repeater {
@@ -61,13 +65,13 @@ Item {
             opacity: isCurrent ? 1 : (0.3 + ((totalCount - 1 - visualPosition) / Math.max(totalCount - 1, 1)) * 0.3)
 
             Behavior on y {
-                NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+                NumberAnimation { duration: Appearance.animation.elementMoveFast.duration; easing.type: Easing.OutCubic }
             }
             Behavior on color {
-                ColorAnimation { duration: 200; easing.type: Easing.OutCubic }
+                ColorAnimation { duration: Appearance.animation.elementMoveFast.duration; easing.type: Easing.OutCubic }
             }
             Behavior on opacity {
-                NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+                NumberAnimation { duration: Appearance.animation.elementMoveFast.duration; easing.type: Easing.OutCubic }
             }
 
             Rectangle {
@@ -86,7 +90,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.left: parent.left
                 anchors.leftMargin: 12
-                spacing: 6
+                spacing: 8
 
                 MaterialSymbol {
                     text: parent.parent.modelData.icon
@@ -94,7 +98,7 @@ Item {
                     color: parent.parent.isCurrent
                         ? Appearance.colors.colOnLayer1
                         : Appearance.colors.colOnPrimaryContainer
-                    Behavior on color { ColorAnimation { duration: 200 } }
+                    Behavior on color { animation: Appearance.animation.elementMoveFast.colorAnimation.createObject(this) }
                 }
 
                 StyledText {
@@ -102,7 +106,7 @@ Item {
                     color: parent.parent.isCurrent
                         ? Appearance.colors.colOnLayer1
                         : Appearance.colors.colOnPrimaryContainer
-                    Behavior on color { ColorAnimation { duration: 200 } }
+                    Behavior on color { animation: Appearance.animation.elementMoveFast.colorAnimation.createObject(this) }
                 }
             }
 
@@ -131,16 +135,6 @@ Item {
                     }
                 }
             }
-        }
-    }
-
-    TabBar {
-        id: tabBar
-        z: -1
-        background: null
-        Repeater {
-            model: root.tabButtonList.length
-            delegate: TabButton { background: null }
         }
     }
 }

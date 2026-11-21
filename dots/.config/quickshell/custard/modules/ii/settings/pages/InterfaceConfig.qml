@@ -384,6 +384,17 @@ ContentPage {
                             onCheckedChanged: { Config.options.sidebar.football.enable = checked }
                         }
                     }
+                    ConfigSelectionArray {
+                        text: Translation.tr("Layout")
+                        icon: "view_sidebar"
+                        Layout.fillWidth: false
+                        currentValue: Config.options.sidebar.left.layout
+                        onSelected: newValue => { Config.options.sidebar.left.layout = newValue }
+                        options: [
+                            { displayName: Translation.tr("Home page (default)"), icon: "home", value: "home" },
+                            { displayName: Translation.tr("Tab strip"), icon: "tab", value: "tabs" }
+                        ]
+                    }
                 }
             }
         }
