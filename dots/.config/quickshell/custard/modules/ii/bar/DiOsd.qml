@@ -33,14 +33,20 @@ RowLayout {
         padding: 4
     }
 
-    Item { Layout.fillWidth: true }
-
     StyledText {
+        Layout.fillWidth: true
         Layout.alignment: Qt.AlignVCenter
+        horizontalAlignment: Text.AlignRight
+        elide: Text.ElideRight
         text: {
             switch (GlobalStates.osdIndicatorType) {
                 case "brightness": return `${Math.round((brightnessMonitor?.brightness ?? 0.5) * 100)}`
                 case "gamma":      return `${Math.round((Hyprsunset.gamma ?? 50))}`
+                case "keyboardLayout": return HyprlandXkb.currentLayoutCode
+                case "audioOutput": return Audio.sink ? Audio.friendlyDeviceName(Audio.sink) : ""
+                case "audioInput":  return Audio.source ? Audio.friendlyDeviceName(Audio.source) : ""
+                case "capsLock":    return KeyboardLocks.capsLockOn ? Translation.tr("On") : Translation.tr("Off")
+                case "numLock":     return KeyboardLocks.numLockOn ? Translation.tr("On") : Translation.tr("Off")
                 default:           return `${Math.round((Audio.sink?.audio?.volume ?? 0) * 100)}`
             }
         }

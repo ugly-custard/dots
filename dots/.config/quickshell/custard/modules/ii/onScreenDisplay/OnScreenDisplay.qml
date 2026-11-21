@@ -30,6 +30,26 @@ Scope {
             id: "gamma",
             sourceUrl: "indicators/GammaIndicator.qml"
         },
+        {
+            id: "keyboardLayout",
+            sourceUrl: "indicators/KeyboardLayoutIndicator.qml"
+        },
+        {
+            id: "audioOutput",
+            sourceUrl: "indicators/AudioOutputIndicator.qml"
+        },
+        {
+            id: "audioInput",
+            sourceUrl: "indicators/AudioInputIndicator.qml"
+        },
+        {
+            id: "capsLock",
+            sourceUrl: "indicators/CapsLockIndicator.qml"
+        },
+        {
+            id: "numLock",
+            sourceUrl: "indicators/NumLockIndicator.qml"
+        },
     ]
 
     function triggerOsd() {
@@ -89,6 +109,46 @@ Scope {
         function onSinkProtectionTriggered(reason) {
             root.protectionMessage = reason;
             root.currentIndicator = "volume";
+            root.triggerOsd();
+        }
+        function onSinkChanged() {
+            if (!Audio.sink) return;
+            root.protectionMessage = "";
+            root.currentIndicator = "audioOutput";
+            root.triggerOsd();
+        }
+        function onSourceChanged() {
+            if (!Audio.source) return;
+            root.protectionMessage = "";
+            root.currentIndicator = "audioInput";
+            root.triggerOsd();
+        }
+    }
+
+    Connections {
+        // The first read is the startup state, not a toggle.
+        target: KeyboardLocks
+        function onCapsLockOnChanged() {
+            if (!KeyboardLocks.ready) return;
+            root.protectionMessage = "";
+            root.currentIndicator = "capsLock";
+            root.triggerOsd();
+        }
+        function onNumLockOnChanged() {
+            if (!KeyboardLocks.ready) return;
+            root.protectionMessage = "";
+            root.currentIndicator = "numLock";
+            root.triggerOsd();
+        }
+    }
+
+    Connections {
+        target: HyprlandXkb
+        function onCurrentLayoutNameChanged() {
+            // With one layout there is no switch to announce.
+            if (HyprlandXkb.layoutCodes.length <= 1) return;
+            root.protectionMessage = "";
+            root.currentIndicator = "keyboardLayout";
             root.triggerOsd();
         }
     }
@@ -170,6 +230,36 @@ Scope {
                         Loader {
                             id: osdIndicatorLoader
                             source: root.indicators.find(i => i.id === root.currentIndicator)?.sourceUrl
+
+                            // A url cannot be interpolated, so this Behavior
+                            // defers the write rather than animating it: the
+                            // bare PropertyAction applies it between the two
+                            // fades, so a swap under an OSD that is already up
+                            // fades the old indicator out before the new one
+                            // fades in. The initial source is applied at once
+                            // (a Behavior does not fire before its component is
+                            // finalized), so opening the OSD is not delayed.
+                            Behavior on source {
+                                SequentialAnimation {
+                                    NumberAnimation {
+                                        target: osdIndicatorLoader
+                                        property: "opacity"
+                                        to: 0
+                                        duration: Appearance.animation.elementMoveExit.duration
+                                        easing.type: Appearance.animation.elementMoveExit.type
+                                        easing.bezierCurve: Appearance.animation.elementMoveExit.bezierCurve
+                                    }
+                                    PropertyAction {}
+                                    NumberAnimation {
+                                        target: osdIndicatorLoader
+                                        property: "opacity"
+                                        to: 1
+                                        duration: Appearance.animation.elementMoveEnter.duration
+                                        easing.type: Appearance.animation.elementMoveEnter.type
+                                        easing.bezierCurve: Appearance.animation.elementMoveEnter.bezierCurve
+                                    }
+                                }
+                            }
                         }
 
                         Item {

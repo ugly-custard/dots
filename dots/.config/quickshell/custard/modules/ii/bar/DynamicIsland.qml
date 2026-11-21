@@ -230,6 +230,10 @@ Item {
                 switch (GlobalStates.osdIndicatorType) {
                     case "brightness": return Hyprsunset.temperatureActive ? "routine" : "light_mode"
                     case "gamma":      return "wb_twilight"
+                    case "keyboardLayout": return "keyboard"
+                    case "audioInput": return "mic"
+                    case "capsLock":   return "keyboard_capslock"
+                    case "numLock":    return "pin"
                     default:           return "volume_up"
                 }
             default: return "circle"
