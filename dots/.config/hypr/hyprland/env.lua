@@ -13,4 +13,20 @@ hl.env("QT_QPA_PLATFORMTHEME", "kde")
 hl.env("XDG_MENU_PREFIX", "plasma-")
 
 -- Virtual environment
+hl.env("IMMATERIAL_IMPULSE_VIRTUAL_ENV", home_dir .. "/.local/state/quickshell/.venv")
+-- Legacy alias. Third-party scripts (and any shell started before the
+-- rename) still read the old name; harmless to keep exporting both.
 hl.env("ILLOGICAL_IMPULSE_VIRTUAL_ENV", home_dir .. "/.local/state/quickshell/.venv")
+
+-- Terminal
+hl.env("TERMINAL", "kitty -1")
+
+-- Editor
+hl.env("EDITOR", "nvim")
+
+-- Input Method
+hl.env("QT_IM_MODULE", "fcitx")
+hl.env("XMODIFIERS", "@im=fcitx")
+hl.env("SDL_IM_MODULE", "fcitx")
+hl.env("GLFW_IM_MODULE", "ibus")
+hl.env("INPUT_METHOD", "fcitx")
