@@ -31,7 +31,8 @@ Item {
     property string hostLanguage: targetLanguage
     readonly property string engine: {
         const configured = Config.options.language.translator.engine ?? "auto";
-        return configured === "auto" ? "bing" : configured;
+        // Bing rejects `-target auto` ("does not support the specified language(s)"), the default target.
+        return configured === "auto" ? "google" : configured;
     }
     property bool failed: false
 
