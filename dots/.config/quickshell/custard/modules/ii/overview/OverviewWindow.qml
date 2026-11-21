@@ -1,5 +1,4 @@
 pragma ComponentBehavior: Bound
-import qs
 import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
@@ -128,7 +127,8 @@ Item { // Window
 
         SmoothScreencopyView {
             anchors.fill: parent
-            captureSource: GlobalStates.overviewOpen ? root.toplevel : null
+            // The grid outlives the overview; capture only while it is on screen.
+            captureSource: root.visible ? root.toplevel : null
             live: true
         }
 

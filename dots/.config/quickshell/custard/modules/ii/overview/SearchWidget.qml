@@ -26,6 +26,7 @@ Item { // Wrapper
 
     property Item previewItem: null
     property alias clipboardPopover: clipboardPopover
+    readonly property Item backgroundItem: searchWidgetContent // the painted card, for the input mask
     property real previewAnchorY: 0
     property real previewMinY: 8
     property real previewMaxBottom: 100000

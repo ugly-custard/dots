@@ -53,6 +53,7 @@ Item {
 
     property Component windowComponent: OverviewWindow {}
     property list<OverviewWindow> windowWidgets: []
+    readonly property Item backgroundItem: overviewBackground // the painted card, for the input mask
     
     function getWsRow(ws) {
         // 1-indexed workspace, 0-indexed row
