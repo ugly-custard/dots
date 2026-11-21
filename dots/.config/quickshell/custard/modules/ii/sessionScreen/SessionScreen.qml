@@ -144,7 +144,7 @@ Scope {
                 anchors.fill: parent
                 visible: sessionRoot.reallyOpen
                 opacity: sessionRoot.openProgress
-                color: ColorUtils.transparentize(Appearance.m3colors.m3background, Appearance.m3colors.darkmode ? 0.05 : 0.12)
+                color: Appearance.colors.colScrim
             }
 
             MouseArea {

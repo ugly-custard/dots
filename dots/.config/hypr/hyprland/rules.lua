@@ -170,7 +170,7 @@ hl.layer_rule({ match = { namespace = "quickshell:.*" }, blur = true })
 -- Low threshold: pixels below it are left unblurred, so a high value skipped
 -- blur on the shell's own translucent panel backgrounds and let the sharp
 -- wallpaper show straight through them. Namespace-specific overrides below
--- (popup/mediaControls/session/...) still set their own.
+-- (popup/mediaControls/editMode/...) still set their own.
 hl.layer_rule({ match = { namespace = "quickshell:.*" }, ignore_alpha = 0.05 })
 hl.layer_rule({ match = { namespace = "quickshell:bar" }, animation = "slide" })
 hl.layer_rule({ match = { namespace = "quickshell:actionCenter" }, no_anim = true })
@@ -232,12 +232,10 @@ hl.layer_rule({ match = { namespace = "quickshell:regionSelector" }, no_anim = t
 hl.layer_rule({ match = { namespace = "quickshell:screenshot" }, no_anim = true })
 hl.layer_rule({ match = { namespace = "quickshell:session" }, blur = true })
 hl.layer_rule({ match = { namespace = "quickshell:session" }, no_anim = true })
--- 0.4, not 0: at ignore_alpha = 0 the surface's fully transparent pixels clear
--- the threshold too, a screen-sized surface asking the compositor to blur the
--- entire screen. The scrim sits at ~0.88+ alpha, so 0.4 blurs it exactly as
--- before and ignores the rest. Failure direction: too high unblurs the scrim
--- (flat but harmless), too low re-frosts the bare screen.
-hl.layer_rule({ match = { namespace = "quickshell:session" }, ignore_alpha = 0.4 })
+-- No ignore_alpha override: the catch-all 0.05 is what blurs polkit's
+-- colScrim backdrop, and the session screen uses the same scrim. A closed
+-- surface draws nothing (alpha 0), which stays below the threshold, so the
+-- persistent surface does not frost the bare screen.
 -- The sidebars' surfaces stay mapped and the panels slide in QML (EdgeSlide),
 -- so there is no map to animate: a slide rule would fire once, at startup, on
 -- an empty window.
