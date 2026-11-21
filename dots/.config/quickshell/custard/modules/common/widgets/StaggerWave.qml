@@ -14,6 +14,11 @@ import qs.modules.common
  * a wave written the obvious way leaves every disabled control looking enabled
  * for the rest of the session.
  *
+ * `step` and `leadIn` arrive in BASE milliseconds and are scaled here, once -
+ * which is what makes a wave collapse to nothing under reduce motion with no
+ * second gate. Do not hand either of them an `Appearance.animation.*.duration`:
+ * those are already scaled, and the multiplier would be applied twice.
+ *
  * A QtObject rather than an Item on purpose: a wave declared inside the
  * container it walks must not become a member of it, and only Items land in
  * `children`.
@@ -24,8 +29,8 @@ QtObject {
     // The item whose children are the wave's members.
     property Item target: null
 
-    // Milliseconds. The step is a fraction of a catalogued duration rather
-    // than a literal, so it moves with any retiming of the tiers.
+    // BASE milliseconds. The step is a fraction of a catalogued duration
+    // rather than a literal, so it moves with any retiming of the tiers.
     property int step: Appearance.animation.staggerStep
     // The container's head start: the members land in space that already
     // exists rather than racing the surface they are arriving on.
@@ -150,6 +155,8 @@ QtObject {
         for (let i = 0; i < kids.length; i++)
             included.push(kids[i].appear !== undefined && kids[i].visible);
         const ranks = Appearance.animation.staggerRanks(included);
+        const step = Appearance.animation.scale(root.step);
+        const leadIn = Appearance.animation.scale(root.leadIn);
 
         for (let i = 0; i < kids.length; i++) {
             if (ranks[i] < 0) {
@@ -171,7 +178,7 @@ QtObject {
                 item: kids[i],
                 to: 1,
                 span: Appearance.animation.elementMoveFast.duration,
-                delay: Appearance.animation.staggerDelay(ranks[i], root.step, root.leadIn)
+                delay: Appearance.animation.staggerDelay(ranks[i], step, leadIn)
             }));
         }
 

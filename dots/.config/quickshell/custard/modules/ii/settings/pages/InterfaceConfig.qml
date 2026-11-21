@@ -119,6 +119,30 @@ ContentPage {
         }
 
         ContentSection {
+            icon: "speed"
+            shape: MaterialShape.Shape.Cookie6Sided
+            title: Translation.tr("Motion")
+            GroupedList {
+                ConfigSlider {
+                    buttonIcon: "speed"
+                    text: Translation.tr("Animation speed")
+                    enabled: !Config.options.appearance.motion.reduceMotion
+                    usePercentTooltip: false
+                    from: 0.5; to: 2.5
+                    stopIndicatorValues: [1]
+                    value: Config.options.appearance.motion.multiplier
+                    onValueChanged: { Config.options.appearance.motion.multiplier = value }
+                }
+                ConfigSwitch {
+                    buttonIcon: "accessibility_new"
+                    text: Translation.tr("Reduce motion")
+                    checked: Config.options.appearance.motion.reduceMotion
+                    onCheckedChanged: { Config.options.appearance.motion.reduceMotion = checked }
+                }
+            }
+        }
+
+        ContentSection {
             icon: "motion_mode"
             shape: MaterialShape.Shape.Cookie6Sided
             title: Translation.tr("Transparency")

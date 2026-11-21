@@ -175,6 +175,9 @@ Singleton {
         "desktop:Show alignment grid while dragging": root.optionSwitch("background.showGrid"),
         "desktop:Show snap lines when dropping": root.optionSwitch("background.showSnapLines"),
 
+        "interface:Animation speed": root.optionSlider("appearance.motion.multiplier", 0.5, 2.5, [1], false),
+        "interface:Reduce motion": root.optionSwitch("appearance.motion.reduceMotion"),
+
         "interface:Transparency/Enable": root.optionSwitch("appearance.transparency.enable"),
         "interface:Automatic (from wallpaper)": root.optionSwitch("appearance.transparency.automatic"),
         "interface:Transparency/Background": root.optionSlider("appearance.transparency.backgroundTransparency", 0, 0.6, [0.11]),

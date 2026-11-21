@@ -336,6 +336,12 @@ QtObject {
             ]
         },
         {
+            page: Translation.tr("Interface"), title: Translation.tr("Motion"), icon: "speed", cards: [
+                { type: "slider", key: "interface:Animation speed", title: Translation.tr("Animation speed"), icon: "speed", percent: false, kw: "animation speed motion multiplier" },
+                { type: "toggle", key: "interface:Reduce motion", title: Translation.tr("Reduce motion"), icon: "accessibility_new", kw: "reduce motion accessibility animation" }
+            ]
+        },
+        {
             page: Translation.tr("Interface"), title: Translation.tr("Transparency"), icon: "opacity", cards: [
                 { type: "toggle", key: "interface:Automatic (from wallpaper)", title: Translation.tr("Auto transparency"), icon: "auto_awesome" },
                 { type: "slider", key: "interface:Transparency/Background", title: Translation.tr("Background"), icon: "opacity" },
