@@ -765,6 +765,10 @@ Singleton {
                 property list<string> ignoredAppRegexes: []
             }
 
+            property JsonObject dropShelf: JsonObject {
+                property int autoDismissSeconds: 5 // Close an untouched summoned shelf (0 = never)
+            }
+
             property JsonObject interactions: JsonObject {
                 property JsonObject scrolling: JsonObject {
                     property bool fasterTouchpadScroll: true // Apply shared touchpad sensitivity to scrollable views

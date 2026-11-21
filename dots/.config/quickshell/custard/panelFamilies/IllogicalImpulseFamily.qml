@@ -3,6 +3,8 @@ import Quickshell
 
 import qs
 import qs.modules.common
+import qs.modules.common.widgets
+import qs.services
 import qs.modules.ii.background
 import qs.modules.ii.bar
 import qs.modules.ii.cheatsheet
@@ -60,6 +62,16 @@ Scope {
     PanelLoader { component: Settings {} }
     PanelLoader { component: DesktopMenu {} }
     PanelLoader { extraCondition: GlobalStates.dropShelfOpen; component: DropShelfPanel {} }
+    // Lives outside the shelf's loader so the key works while the shelf is closed,
+    // including mid-drag: the shelf opens under the cursor to receive the drop.
+    CompositorGlobalShortcut {
+        name: "dropShelfSummon"
+        description: "Summons the drop shelf at the cursor"
+        onPressed: {
+            if (GlobalStates.dropShelfOpen) GlobalStates.dropShelfOpen = false
+            else DropShelf.summonAtCursor()
+        }
+    }
     PanelLoader { component: NiriBackdrop {} }
     PanelLoader { component: ScreenFrame {} }
 }

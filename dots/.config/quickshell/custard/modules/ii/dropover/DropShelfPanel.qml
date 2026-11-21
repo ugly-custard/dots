@@ -26,6 +26,7 @@ PanelWindow {
     implicitHeight: contentColumn.implicitHeight + 24
 
     DropArea {
+        id: shelfDropArea
         anchors.fill: parent
         keys: ["text/uri-list"]
 
@@ -43,12 +44,23 @@ PanelWindow {
         }
     }
 
+    // A summoned shelf auto-dismisses unless the user engages with it.
+    Binding {
+        target: DropShelf
+        property: "autoDismissHeld"
+        value: shelfDropArea.containsDrag || shelfHoverHandler.hovered
+    }
+    Component.onDestruction: DropShelf.autoDismissHeld = false
+
     StyledRectangularShadow {
         target: shelfBg
     }
 
     Rectangle {
         id: shelfBg
+        HoverHandler {
+            id: shelfHoverHandler
+        }
         WindowGlass {
             anchors.fill: parent
             glassEnabled: (parent?.color.a ?? 0) > 0
