@@ -1,0 +1,11 @@
+[Unit]
+Description=Kanata keyboard remapper
+Documentation=https://github.com/jtroo/kanata
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/kanata --nodelay --cfg %h/.config/kanata/kanata.kbd
+Restart=no
+
+[Install]
+WantedBy=default.target

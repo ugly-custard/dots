@@ -9,7 +9,6 @@ local hyprScripts = "$HOME/.config/hypr/hyprland/scripts"
 local qsIpcCall = "qs -c $qsConfig ipc call"
 local qsIsAlive = qsIpcCall .. " TEST_ALIVE"
 
-hl.bind("SUPER + Y", hl.dsp.global("quickshell:modesToggle"), { description = "Shell: Modes & Routines" })
 hl.bind("SUPER + Space", hl.dsp.global("quickshell:searchToggleRelease"), { description = "Shell: Toggle search" })
 hl.bind("SUPER + Space", hl.dsp.exec_cmd(qsIsAlive .. " || pkill fuzzel || fuzzel"))
 
@@ -53,7 +52,6 @@ hl.bind("CTRL + SUPER + ALT + T", hl.dsp.global("quickshell:wallpaperSelectorRan
 hl.bind("CTRL + SUPER + SHIFT + D", hl.dsp.global("quickshell:toggleLightDark"), { description = "Shell: Toggle light/dark mode" })
 hl.bind("CTRL + SUPER + T", hl.dsp.exec_cmd(qsIsAlive .. " || " .. qsScripts .. "/colors/switchwall.sh"))
 hl.bind("CTRL + SUPER + R", hl.dsp.exec_cmd("killall ydotool qs quickshell; qs -c $qsConfig &"), { description = "Shell: Restart widgets" })
-hl.bind("CTRL + SUPER + P", hl.dsp.global("quickshell:panelFamilyCycle"), { description = "Shell: Cycle panel family" })
 
 --##! Utilities
 --# Screenshot, Record, OCR, Color picker, Clipboard history
@@ -94,7 +92,7 @@ local grimhyprctl = "grim -o \"$(hyprctl activeworkspace -j | jq -r '.monitor')\
 local shotTmp = 'f="/tmp/quickshell/media/screenshot/full-$(date \'+%s%N\').png"; mkdir -p "${f%/*}"; '
 hl.bind(
     "Print",
-    hl.dsp.exec_cmd(shotTmp .. grimhyprctl .. ' "$f" && wl-copy < "$f" && (qs -c imi ipc call screenshot notify "$f" || true)'),
+    hl.dsp.exec_cmd(shotTmp .. grimhyprctl .. ' "$f" && wl-copy < "$f" && (qs -c $qsConfig ipc call screenshot notify "$f" || true)'),
     { locked = true, description = "Utilities: Screenshot >> clipboard" }
 )
 hl.bind(
@@ -103,7 +101,7 @@ hl.bind(
         'd="$(xdg-user-dir PICTURES)/Screenshots"; mkdir -p "$d"; '
             .. "f=\"$d/Screenshot_$(date '+%Y-%m-%d_%H.%M.%S').png\"; "
             .. grimhyprctl
-            .. ' "$f" && wl-copy < "$f" && (qs -c imi ipc call screenshot notify "$f" || true)'
+            .. ' "$f" && wl-copy < "$f" && (qs -c $qsConfig ipc call screenshot notify "$f" || true)'
     ),
     { locked = true, non_consuming = true, description = "Utilities: Screenshot >> clipboard & file" }
 )

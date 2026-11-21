@@ -1,0 +1,35 @@
+/* Avatar only, far right, no close button. */
+header > div:last-of-type > button[aria-expanded] > span,
+header > div:last-of-type > button[aria-expanded] > svg:last-child {
+	display: none !important;
+}
+
+header > div:last-of-type > button[aria-expanded] {
+	order: 1 !important;
+}
+
+header > div:last-of-type > button[data-window-control]:last-child {
+	display: none !important;
+}
+
+header > div:last-of-type > div[class*="mx-1.5"]:has(+ button:not([data-window-control])) {
+	display: none !important;
+}
+
+/* System title bar: no app divider exists, so the avatar carries one. */
+header:not(:has(button[data-window-control])) > div:last-of-type > button[aria-expanded]::before {
+	content: "";
+	flex: none;
+	width: 1px;
+	height: 1rem;
+	margin: 0 0.5rem 0 0.375rem;
+	background: var(--border);
+}
+
+header:not(:has(button[data-window-control])) > div:last-of-type > div[class*="w-2"]:empty {
+	display: none !important;
+}
+
+header:not(:has(button[data-window-control])) > div:last-of-type > button[aria-expanded] {
+	padding-left: 0 !important;
+}

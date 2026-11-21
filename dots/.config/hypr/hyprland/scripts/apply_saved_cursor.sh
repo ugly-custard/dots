@@ -9,11 +9,7 @@ set -u
 theme="Bibata-Modern-Classic"
 size=24
 
-cfg="$HOME/.config/immaterial-impulse/config.json"
-# Pre-migration installs still hold their config under the legacy name; the
-# shell migrates it on first start, which may not have happened yet at this
-# point in Hyprland's startup.
-[ -f "$cfg" ] || cfg="$HOME/.config/illogical-impulse/config.json"
+cfg="$HOME/.config/custard/config.json"
 
 if [ -f "$cfg" ]; then
     saved="$(python3 - "$cfg" <<'PY'
