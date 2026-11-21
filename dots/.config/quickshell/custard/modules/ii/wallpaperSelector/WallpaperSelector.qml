@@ -15,22 +15,13 @@ Scope {
 
     property bool reallyOpen: false
 
+    // The exit animation's onFinished unmaps the window, so it can't be cut off part way out.
     Connections {
         target: GlobalStates
         function onWallpaperSelectorOpenChanged() {
-            if (GlobalStates.wallpaperSelectorOpen) {
-                closeAnimTimer.stop();
+            if (GlobalStates.wallpaperSelectorOpen)
                 root.reallyOpen = true;
-            } else {
-                closeAnimTimer.restart();
-            }
         }
-    }
-
-    Timer {
-        id: closeAnimTimer
-        interval: Appearance.animation.sidebarSlideExit.duration
-        onTriggered: root.reallyOpen = false
     }
 
     Loader {
@@ -55,15 +46,21 @@ Scope {
                 top: Config?.options.bar.vertical ? Appearance.sizes.hyprlandGapsOut : Appearance.sizes.barHeight + Appearance.sizes.hyprlandGapsOut
             }
 
+            // Not `content`: Region captures its scaled rect at the 0.85 start of
+            // the open animation and never updates, cutting clicks off its edges.
             mask: Region {
-                item: content
+                item: maskItem
+            }
+            Item {
+                id: maskItem
+                anchors.fill: content
             }
 
             // The selector's card carries its own shadow, and the catch-all
             // surface blur frosted it. The region covers the card and not the
             // elevation margin the shadow lives in. It is withdrawn the moment
-            // the selector closes: the card slides out by moving `content`, an
-            // ancestor the region cannot follow.
+            // the selector closes: the card fades and shrinks via `content`'s
+            // scale, which the region cannot follow.
             WindowBlurRegion {
                 targetWindow: panelWindow
                 regionItem: GlobalStates.wallpaperSelectorOpen ? content.blurTarget : null
@@ -75,7 +72,6 @@ Scope {
 
             Component.onCompleted: {
                 GlobalFocusGrab.addDismissable(panelWindow);
-                content.slideIn();
             }
             Component.onDestruction: {
                 GlobalFocusGrab.removeDismissable(panelWindow);
@@ -94,36 +90,49 @@ Scope {
                 x: 0
                 y: 0
 
-                function slideIn() {
-                    content.y = -content.height;
-                    if (WM.compositor === "niri") {
-                        Qt.callLater(() => { Qt.callLater(() => { content.y = 0; }); });
-                    } else {
-                        Qt.callLater(() => { content.y = 0; });
-                    }
-                }
+                // One scalar drives scale and opacity so both finish together.
+                property real openProgress: 0
+                opacity: openProgress
+                scale: 0.85 + 0.15 * openProgress
+                transformOrigin: Item.Top
+
+                // Started animations, not a Behavior: a Behavior never emits finished.
+                Component.onCompleted: enterAnim.start()
 
                 Connections {
                     target: GlobalStates
                     function onWallpaperSelectorOpenChanged() {
-                        if (!GlobalStates.wallpaperSelectorOpen) {
-                            content.y = -content.height;
+                        if (GlobalStates.wallpaperSelectorOpen) {
+                            exitAnim.stop();
+                            enterAnim.start();
+                        } else {
+                            enterAnim.stop();
+                            exitAnim.start();
                         }
                     }
                 }
 
-                Behavior on y {
-                    NumberAnimation {
-                        duration: WM.compositor === "niri"
-                            ? Appearance.animation.sidebarSlideEnter.duration
-                            : Appearance.animation.sidebarSlideExit.duration
-                        easing.type: GlobalStates.wallpaperSelectorOpen
-                            ? Appearance.animation.sidebarSlideEnter.type
-                            : Appearance.animation.sidebarSlideExit.type
-                        easing.bezierCurve: GlobalStates.wallpaperSelectorOpen
-                            ? Appearance.animation.sidebarSlideEnter.bezierCurve
-                            : Appearance.animation.sidebarSlideExit.bezierCurve
-                    }
+                NumberAnimation {
+                    id: enterAnim
+                    target: content
+                    property: "openProgress"
+                    to: 1
+                    duration: Appearance.animation.elementMoveEnter.duration
+                    easing.type: Appearance.animation.elementMoveEnter.type
+                    easing.bezierCurve: Appearance.animation.elementMoveEnter.bezierCurve
+                }
+
+                NumberAnimation {
+                    id: exitAnim
+                    target: content
+                    property: "openProgress"
+                    to: 0
+                    // Effects curve, not emphasizedAccel: on an opacity fade the
+                    // accelerating curve holds the panel visible then blinks it out.
+                    duration: Appearance.animation.elementMoveFast.duration
+                    easing.type: Appearance.animation.elementMoveFast.type
+                    easing.bezierCurve: Appearance.animation.elementMoveFast.bezierCurve
+                    onFinished: root.reallyOpen = false
                 }
             }
         }
