@@ -20,6 +20,7 @@ import qs.modules.ii.sidebarRight.nightLight
 import qs.modules.ii.sidebarRight.volumeMixer
 import qs.modules.ii.sidebarRight.wifiNetworks
 import qs.modules.ii.sidebarRight.vpn
+import qs.modules.ii.sidebarRight.tailscale
 import qs.modules.ii.sidebarRight.iconPicker
 
 Item {
@@ -32,6 +33,7 @@ Item {
     property bool showNightLightDialog: false
     property bool showWifiDialog: false
     property bool showVpnDialog: false
+    property bool showTailscaleDialog: false
     property bool editMode: false
     property string editTab: Config.options.sidebar.quickToggles.style === "android" ? "toggles" : "layout"
     readonly property var editTabs: Config.options.sidebar.quickToggles.style === "android"
@@ -106,6 +108,7 @@ Item {
                 root.editMode = false;
                 root.showWifiDialog = false;
                 root.showVpnDialog = false;
+                root.showTailscaleDialog = false;
                 root.showBluetoothDialog = false;
                 root.showAudioOutputDialog = false;
                 root.showAudioInputDialog = false;
@@ -483,6 +486,7 @@ Item {
                 function onOpenNightLightDialog() { root.showNightLightDialog = true; }
                 function onOpenWifiDialog() { root.showWifiDialog = true; }
                 function onOpenVpnDialog() { root.showVpnDialog = true; }
+                function onOpenTailscaleDialog() { root.showTailscaleDialog = true; }
             }
 
             Connections {
@@ -493,6 +497,7 @@ Item {
                 function onOpenNightLightDialog() { root.showNightLightDialog = true; }
                 function onOpenWifiDialog() { root.showWifiDialog = true; }
                 function onOpenVpnDialog() { root.showVpnDialog = true; }
+                function onOpenTailscaleDialog() { root.showTailscaleDialog = true; }
             }
         }
     }
@@ -614,6 +619,12 @@ Item {
         shownPropertyString: "showVpnDialog"
         dialog: VpnDialog {}
         onShownChanged: if (shown) Vpn.refresh()
+    }
+
+    ToggleDialog {
+        shownPropertyString: "showTailscaleDialog"
+        dialog: TailscaleDialog {}
+        onShownChanged: if (shown) Tailscale.refresh()
     }
 
     ToggleDialog {

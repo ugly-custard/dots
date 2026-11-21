@@ -777,6 +777,10 @@ Singleton {
 
             property JsonObject networking: JsonObject {
                 property string userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36"
+                property JsonObject tailscale: JsonObject {
+                    property bool enable: true
+                    property int pollInterval: 5000 // ms
+                }
             }
 
             property JsonObject notifications: JsonObject {
@@ -893,6 +897,9 @@ Singleton {
                 property JsonObject translator: JsonObject {
                     property bool enable: false
                     property int delay: 300 // Delay before sending request. Reduces (potential) rate limits and lag.
+                }
+                property JsonObject tailnet: JsonObject {
+                    property bool enable: true
                 }
                 property JsonObject football: JsonObject {
                     property bool enable: false
