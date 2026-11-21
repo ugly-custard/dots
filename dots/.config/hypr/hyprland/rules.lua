@@ -238,10 +238,11 @@ hl.layer_rule({ match = { namespace = "quickshell:session" }, no_anim = true })
 -- before and ignores the rest. Failure direction: too high unblurs the scrim
 -- (flat but harmless), too low re-frosts the bare screen.
 hl.layer_rule({ match = { namespace = "quickshell:session" }, ignore_alpha = 0.4 })
--- pC's sidebars map and unmap on open/close, so Hyprland's layer animation is the slide.
--- (ImI kept them mapped and slid them in QML, which is why it had no_anim here.)
-hl.layer_rule({ match = { namespace = "quickshell:sidebarRight" }, animation = "slide right" })
-hl.layer_rule({ match = { namespace = "quickshell:sidebarLeft" }, animation = "slide left" })
+-- The sidebars' surfaces stay mapped and the panels slide in QML (EdgeSlide),
+-- so there is no map to animate: a slide rule would fire once, at startup, on
+-- an empty window.
+hl.layer_rule({ match = { namespace = "quickshell:sidebarRight" }, no_anim = true })
+hl.layer_rule({ match = { namespace = "quickshell:sidebarLeft" }, no_anim = true })
 -- The sidebars draw a translucent drop shadow (StyledRectangularShadow) in
 -- their surface's elevation margin. The catch-all whole-surface blur above
 -- frosts that shadow into an ugly band along the panel's edge. Turn the

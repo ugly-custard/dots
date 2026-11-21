@@ -13,12 +13,48 @@ Scope { // Scope
     id: root
     property bool detach: false
     property bool pin: false
+    // Shell-wide, not per window: with one surface per screen a state kept on
+    // the window would be a preference set on one monitor and lost by opening
+    // the panel on another.
+    property bool extend: false
     property Component contentComponent: SidebarLeftContent {}
     property Item sidebarContent
     readonly property bool centerOnly: Config.options.bar.layouts.leftLayout.length === 0 && Config.options.bar.layouts.rightLayout.length === 0 && !Config.options.bar.vertical
     readonly property real barCenterOnlyOffset: (Config.options.bar.centerOnlyReserveFrame && root.centerOnly)
         ? Config.options.bar.frameThickness
         : Appearance.sizes.barHeight
+
+    // One surface PER SCREEN, and the open picks which one shows. A persistent
+    // PanelWindow with no `screen:` lands on whichever monitor had focus when
+    // it was created - at boot, forever - so the family is one window per
+    // output, and `targetScreen` (the focused monitor, read once at the open
+    // edge and held for the open) decides which of them opens. Latched, not
+    // live: focus moving mid-open must not teleport the panel.
+    property string targetScreen: ""
+    property PanelWindow activeWindow: null
+
+    // Called at EVERY open edge. Asking "already open?" first would always
+    // answer yes once the flag has flipped, and every open after the first
+    // would reuse the first screen's window.
+    function windowForFocusedMonitor() {
+        root.targetScreen = WM.focusedMonitor?.name ?? "";
+        const windows = sidebarWindows.instances;
+        return windows.find(w => w.modelData.name === root.targetScreen) ?? windows[0] ?? null;
+    }
+
+    // The content is ONE tree that MOVES between windows, built once and never
+    // destroyed: the AI chat, the translator and the rest hold drafts, scroll
+    // positions and conversations the user is in the middle of, and N copies
+    // or a rebuild per open would forget them. A plain reparent rather than an
+    // assignment to `children`, which would replace the whole list and take
+    // the background's own click-eating MouseArea out with it.
+    function hostContent(host) {
+        if (!root.sidebarContent || !host)
+            return;
+        if (root.sidebarContent.parent === host)
+            return;
+        root.sidebarContent.parent = host;
+    }
 
     function toggleDetach() {
         root.detach = !root.detach;
@@ -63,106 +99,112 @@ Scope { // Scope
         else root.pin = !root.pin;
     }
 
-    property bool loaded: false
-
-    function ensureContent() {
-        if (!root.sidebarContent) {
-            root.sidebarContent = contentComponent.createObject(null, {
-                "scopeRoot": root,
-            });
-        }
-        return root.sidebarContent;
-    }
-
-    function load() {
-        unloadTimer.stop();
-        root.loaded = true;
-        if (root.detach) detachedSidebarLoader.active = true;
-        else sidebarLoader.active = true;
-    }
-
-    function unload() {
-        root.loaded = false;
-        if (sidebarLoader.item) GlobalFocusGrab.removeDismissable(sidebarLoader.item);
-        if (root.sidebarContent) {
-            root.sidebarContent.parent = null;
-            root.sidebarContent.destroy();
-            root.sidebarContent = null;
-        }
-        sidebarLoader.active = false;
-        detachedSidebarLoader.active = false;
-    }
-
-    Timer {
-        id: unloadTimer
-        interval: 3000
-        onTriggered: root.unload()
-    }
-
-    Connections {
-        target: GlobalStates
-        function onSidebarLeftOpenChanged() {
-            if (GlobalStates.sidebarLeftOpen) root.load();
-            else unloadTimer.restart();
-        }
-    }
-
+    // Built into the boot-focused monitor's window rather than left
+    // parentless: an unparented tree has no scene graph, so the first open
+    // would pay the build the persistent surface exists to avoid.
     Component.onCompleted: {
-        if (GlobalStates.sidebarLeftOpen) root.load();
+        root.sidebarContent = contentComponent.createObject(null, {
+            "scopeRoot": root,
+        });
+        root.activeWindow = root.windowForFocusedMonitor();
+        root.hostContent(root.activeWindow?.contentParent ?? null);
     }
 
     onDetachChanged: {
-        if (!root.loaded) return;
         if (root.detach) {
-            GlobalFocusGrab.removeDismissable(sidebarLoader.item) // Remove sidebar from the focus grab system
-            sidebarContent.parent = null; // Detach content from sidebar
-            sidebarLoader.active = false; // Unload sidebar
+            root.activeWindow?.close(); // Slide the panel out and drop its grab
             detachedSidebarLoader.active = true; // Load detached window
-            detachedSidebarLoader.item.contentParent.children = [sidebarContent];
+            root.hostContent(detachedSidebarLoader.item.contentParent);
         } else {
-            sidebarContent.parent = null; // Detach content from window
-            detachedSidebarLoader.active = false; // Unload detached window
-            sidebarLoader.active = true; // Load sidebar
-            sidebarLoader.item.contentParent.children = [sidebarContent];
+            root.activeWindow = root.windowForFocusedMonitor();
+            root.hostContent(root.activeWindow?.contentParent ?? null);
+            detachedSidebarLoader.active = false; // Unload detached window once the content has left it
+            if (GlobalStates.sidebarLeftOpen)
+                root.activeWindow?.open();
         }
     }
 
-    Loader {
-        id: sidebarLoader
-        active: false
-        onLoaded: item.contentParent.children = [root.ensureContent()]
-        sourceComponent: PanelWindow { // Window
+    // One dispatcher for the whole family: the latch is written, the content
+    // moved to the window about to show it, and THEN that one window opens.
+    // Per-window handlers would race the latch.
+    Connections {
+        target: GlobalStates
+        function onSidebarLeftOpenChanged() {
+            if (root.detach)
+                return; // The floating window follows the flag on its own
+            if (GlobalStates.sidebarLeftOpen) {
+                root.activeWindow = root.windowForFocusedMonitor();
+                root.hostContent(root.activeWindow?.contentParent ?? null);
+                root.activeWindow?.open();
+            } else {
+                root.activeWindow?.close();
+            }
+        }
+    }
+
+    Connections {
+        target: GlobalFocusGrab
+        function onDismissed() {
+            GlobalStates.sidebarLeftOpen = false;
+        }
+    }
+
+    Variants {
+        id: sidebarWindows
+        model: Quickshell.screens
+
+        PanelWindow { // Window
             id: panelWindow
+            required property ShellScreen modelData
+            screen: modelData
+            readonly property bool isTarget: root.activeWindow === panelWindow
 
-            readonly property bool animatedEntrance: WM.compositor !== "hyprland"
+            // Written only by open()/close(), which only the scope's
+            // dispatcher calls, so exactly one window ever slides.
+            property bool panelOpen: false
 
-            property bool reallyVisible: false
-            visible: reallyVisible
+            // No `visible:` binding: the surface stays mapped for the life of
+            // the shell and only the panel slides (see EdgeSlide.qml).
+            readonly property EdgeSlide slide: EdgeSlide {
+                open: panelWindow.panelOpen
+                travel: panelWindow.implicitWidth
+                direction: -1
+            }
 
-            Component.onCompleted: reallyVisible = GlobalStates.sidebarLeftOpen
-
-            Connections {
-                target: GlobalStates
-                function onSidebarLeftOpenChanged() {
-                    if (GlobalStates.sidebarLeftOpen) {
-                        closeAnimTimer.stop();
-                        panelWindow.reallyVisible = true;
-                    } else if (panelWindow.animatedEntrance) {
-                        closeAnimTimer.restart();
-                    } else {
-                        panelWindow.reallyVisible = false;
-                    }
+            // The grab waits for two rendered frames with the panel open. On
+            // a surface that is never remapped the new `keyboardFocus` reaches
+            // the compositor with the next commit; a grab that arrives before
+            // it is on a surface Hyprland still sees as keyboard-interactivity
+            // None, so Hyprland clears it at once and `onDismissed` closes the
+            // panel that just opened. A 1ms Timer lost that race here, so the
+            // wait is counted in frames, which is what the commit rides on.
+            FrameAnimation {
+                id: focusGrabAfterCommit
+                property int framesLeft: 0
+                running: framesLeft > 0
+                onTriggered: {
+                    if (--framesLeft > 0)
+                        return;
+                    if (panelWindow.panelOpen)
+                        GlobalFocusGrab.addDismissable(panelWindow);
                 }
             }
 
-            Timer {
-                id: closeAnimTimer
-                interval: Appearance.animation.elementMoveExit.duration
-                onTriggered: panelWindow.reallyVisible = false
+            function open() {
+                panelWindow.panelOpen = true;
+                focusGrabAfterCommit.framesLeft = 2;
+                // A window created once at boot activates with no focus item,
+                // and every key would be dropped at the content root.
+                root.sidebarContent?.focusActiveItem();
             }
 
-            property bool extend: false
-            property real sidebarWidth: panelWindow.extend ? Appearance.sizes.sidebarWidthExtended : Appearance.sizes.sidebarWidth
+            function close() {
+                panelWindow.panelOpen = false;
+                focusGrabAfterCommit.framesLeft = 0;
+                GlobalFocusGrab.removeDismissable(panelWindow);
+            }
+
+            property real sidebarWidth: root.extend ? Appearance.sizes.sidebarWidthExtended : Appearance.sizes.sidebarWidth
             property var contentParent: sidebarLeftBackground
 
             function hide() {
@@ -170,11 +212,16 @@ Scope { // Scope
             }
 
             exclusionMode: ExclusionMode.Normal
-            exclusiveZone: root.pin ? sidebarWidth : 0
+            // Only the target reserves space, or a pinned sidebar would take
+            // its width on every monitor at once.
+            exclusiveZone: (root.pin && panelWindow.isTarget) ? panelWindow.sidebarWidth : 0
             implicitWidth: Appearance.sizes.sidebarWidthExtended + Appearance.sizes.elevationMargin
             WlrLayershell.namespace: "quickshell:sidebarLeft"
-            // Hyprland 0.49: OnDemand is Exclusive, Exclusive just breaks click-outside-to-close
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+            // Hyprland 0.49: OnDemand is Exclusive, Exclusive just breaks click-outside-to-close.
+            // An always-mapped surface with OnDemand holds the keyboard while
+            // showing nothing; the target predicate keeps N surfaces from
+            // asking for it on one open.
+            WlrLayershell.keyboardFocus: (GlobalStates.sidebarLeftOpen && panelWindow.isTarget) ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
             color: "transparent"
 
             anchors {
@@ -187,7 +234,7 @@ Scope { // Scope
                 top: {
                     if (Config.options.bar.bottom) return 0;
                     if (Config?.options.bar.autoHide.enable) return 0;
-                    if (!centerOnly) return 0;
+                    if (!root.centerOnly) return 0;
                     switch (Config.options.bar.cornerStyle) {
                     case 0:
                     case 4:
@@ -201,7 +248,7 @@ Scope { // Scope
                 bottom: {
                     if (!Config.options.bar.bottom) return 0;
                     if (Config?.options.bar.autoHide.enable) return 0;
-                    if (!centerOnly) return 0;
+                    if (!root.centerOnly) return 0;
                     switch (Config.options.bar.cornerStyle) {
                     case 0:
                     case 4:
@@ -214,62 +261,45 @@ Scope { // Scope
                 }
             }
 
+            // A mapped surface with an unconditional mask takes every click on
+            // the left edge of the screen, panel or not; and without the target
+            // predicate every screen's edge takes them at once.
             mask: Region {
-                item: panelWindow.animatedEntrance ? fullMaskArea : sidebarLeftBackground
+                item: (GlobalStates.sidebarLeftOpen && panelWindow.isTarget) ? sidebarLeftBackground : null
             }
 
             // Blur only the panel body. The drop shadow is drawn in the
             // surface's elevation margin, outside this region, so the
             // compositor's blur can't frost it. Pairs with rules.lua turning
             // the whole-surface layerrule blur off for this namespace. Follows
-            // the body's own x/width, and on Hyprland the slide moves the
-            // whole surface.
+            // the body as it slides (its own `x`), withdrawn once it is off
+            // screen.
             WindowBlurRegion {
                 targetWindow: panelWindow
-                regionItem: sidebarLeftBackground
+                regionItem: panelWindow.slide.shown ? sidebarLeftBackground : null
                 regionRadius: sidebarLeftBackground.radius
             }
 
-            onVisibleChanged: {
-                if (visible) {
-                    GlobalFocusGrab.addDismissable(panelWindow);
-                } else {
-                    GlobalFocusGrab.removeDismissable(panelWindow);
-                }
-            }
-            Connections {
-                target: GlobalFocusGrab
-                function onDismissed() {
-                    panelWindow.hide();
-                }
-            }
-
             // Content
-            Item {
-                id: fullMaskArea
-                anchors.fill: parent
-            }
-
-            MouseArea {
-                id: outsideClickArea
-                anchors.fill: parent
-                enabled: panelWindow.animatedEntrance
-                visible: panelWindow.animatedEntrance
-                onClicked: panelWindow.hide()
-            }
-
             StyledRectangularShadow {
                 target: sidebarLeftBackground
                 radius: sidebarLeftBackground.radius
+                visible: sidebarLeftBackground.visible
+                opacity: sidebarLeftBackground.opacity
             }
             WindowGlass {
                 anchors.fill: sidebarLeftBackground
                 cardRadius: sidebarLeftBackground.radius
                 tint: Appearance.colors.colUiBackground
+                visible: sidebarLeftBackground.visible
+                opacity: sidebarLeftBackground.opacity
             }
 
             Rectangle {
                 id: sidebarLeftBackground
+                // On `shown`, not on the open flag: the flag drops on the
+                // first frame of the exit, and the exit is this item moving.
+                visible: panelWindow.slide.shown
                 anchors.top: parent.top
                 anchors.topMargin: Appearance.sizes.hyprlandGapsOut
                 width: panelWindow.sidebarWidth - Appearance.sizes.hyprlandGapsOut - Appearance.sizes.elevationMargin
@@ -279,24 +309,13 @@ Scope { // Scope
                 border.color: ColorUtils.transparentize(Appearance.colors.colLayer0Border, 0.8) 
                 radius: Appearance.rounding.screenRounding - Appearance.sizes.hyprlandGapsOut + 1
 
-                readonly property bool animatedEntrance: panelWindow.animatedEntrance
-                readonly property bool sidebarOpen: GlobalStates.sidebarLeftOpen
-                x: Appearance.sizes.hyprlandGapsOut - (animatedEntrance && !sidebarOpen ? width : 0)
-
-                Behavior on x {
-                    enabled: sidebarLeftBackground.animatedEntrance
-                    NumberAnimation {
-                        duration: sidebarLeftBackground.sidebarOpen
-                            ? Appearance.animation.elementMoveEnter.duration
-                            : Appearance.animation.elementMoveExit.duration
-                        easing.type: sidebarLeftBackground.sidebarOpen
-                            ? Appearance.animation.elementMoveEnter.type
-                            : Appearance.animation.elementMoveExit.type
-                        easing.bezierCurve: sidebarLeftBackground.sidebarOpen
-                            ? Appearance.animation.elementMoveEnter.bezierCurve
-                            : Appearance.animation.elementMoveExit.bezierCurve
-                    }
-                }
+                // An `x`, not a transform: the mask, the blur region and the
+                // shadow all follow the item's geometry, and a transform moves
+                // none of them.
+                x: Appearance.sizes.hyprlandGapsOut + panelWindow.slide.offset
+                // The slide's curtain (see EdgeSlide.reveal): entrances run
+                // under it, so a member still parked is dimness, not a hole.
+                opacity: panelWindow.slide.reveal
 
                 Behavior on width {
                     animation: Appearance.animation.elementMove.numberAnimation.createObject(this)
@@ -313,7 +332,7 @@ Scope { // Scope
                     }
                     if (event.modifiers === Qt.ControlModifier) {
                         if (event.key === Qt.Key_O) {
-                            panelWindow.extend = !panelWindow.extend;
+                            root.extend = !root.extend;
                         } else if (event.key === Qt.Key_D) {
                             root.toggleDetach();
                         } else if (event.key === Qt.Key_P) {
@@ -329,7 +348,6 @@ Scope { // Scope
     Loader {
         id: detachedSidebarLoader
         active: false
-        onLoaded: item.contentParent.children = [root.ensureContent()]
 
         sourceComponent: FloatingWindow {
             id: detachedSidebarRoot
@@ -365,6 +383,9 @@ Scope { // Scope
         }
     }
 
+    // At the scope, never inside the family: an IpcHandler is registered by
+    // its `target` and a shortcut by its `name`, both process-wide, so a
+    // second instance would be a startup failure.
     IpcHandler {
         target: "sidebarLeft"
 

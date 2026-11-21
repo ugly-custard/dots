@@ -284,6 +284,11 @@ Singleton {
         readonly property list<real> standard: [0.2, 0, 0, 1, 1, 1]
         readonly property list<real> standardAccel: [0.3, 0, 1, 1, 1, 1]
         readonly property list<real> standardDecel: [0, 0, 0, 1, 1, 1]
+        // ImI's sidebar slide, which was Hyprland's before the shell drew it:
+        // a decel that settles through a 5% overshoot. Kept as its own curve
+        // rather than rounded to a Material one so the panels move exactly as
+        // they did.
+        readonly property list<real> panelSlideDecel: [0.05, 0.9, 0.1, 1.05, 1, 1]
         readonly property real expressiveFastSpatialDuration: 350
         readonly property real expressiveDefaultSpatialDuration: 500
         readonly property real expressiveSlowSpatialDuration: 650
@@ -407,9 +412,9 @@ Singleton {
         }
 
         property QtObject sidebarSlideEnter: QtObject {
-            property int duration: 300
+            property int duration: 400
             property int type: Easing.BezierSpline
-            property list<real> bezierCurve: animationCurves.standardDecel
+            property list<real> bezierCurve: animationCurves.panelSlideDecel
             property int velocity: 650
             property Component numberAnimation: Component {
                 NumberAnimation {
@@ -422,9 +427,9 @@ Singleton {
         }
 
         property QtObject sidebarSlideExit: QtObject {
-            property int duration: 250
+            property int duration: 400
             property int type: Easing.BezierSpline
-            property list<real> bezierCurve: animationCurves.standardAccel
+            property list<real> bezierCurve: animationCurves.emphasizedAccel
             property int velocity: 650
             property Component numberAnimation: Component {
                 NumberAnimation {
