@@ -901,6 +901,17 @@ Singleton {
                 property JsonObject tailnet: JsonObject {
                     property bool enable: true
                 }
+                property JsonObject ociVps: JsonObject {
+                    // Hidden anyway when ~/.oci/config holds no API key; this
+                    // only says whether the panel is wanted at all. Every
+                    // profile in that file is shown - there is no single
+                    // instance or profile to select, since an account is
+                    // read from the config file rather than named here.
+                    property bool enable: true
+                    // Metered usage moves once a day and the Usage API is
+                    // rate limited per tenancy, so this is deliberately slow.
+                    property int pollInterval: 900000
+                }
                 property JsonObject football: JsonObject {
                     property bool enable: false
                     property int legs: 4

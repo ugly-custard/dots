@@ -18,10 +18,12 @@ Item {
     property bool mediaEnabled: Config.options.sidebar.media.enable
     property bool footballEnabled: Config.options.sidebar.football.enable
     property bool tailnetEnabled: Config.options.sidebar.tailnet.enable && Tailscale.installed
+    readonly property bool ociVpsEnabled: Config.options.sidebar.ociVps.enable && OciVps.configured
 
     readonly property var featurePages: [
         ...(root.aiChatEnabled ? [{"key": "ai", "icon": "neurology", "name": Translation.tr("Intelligence")}] : []),
         ...(root.tailnetEnabled ? [{"key": "tailnet", "icon": Tailscale.materialSymbol, "name": Translation.tr("Tailnet")}] : []),
+        ...(root.ociVpsEnabled ? [{"key": "vps", "icon": OciVps.materialSymbol, "name": Translation.tr("VPS")}] : []),
         ...(root.translatorEnabled ? [{"key": "translator", "icon": "translate", "name": Translation.tr("Translator")}] : []),
         ...(root.mediaEnabled ? [{"key": "media", "icon": "music_note", "name": Translation.tr("Media")}] : []),
         ...(root.footballEnabled ? [{"key": "sports", "icon": "sports", "name": Translation.tr("Sports")}] : []),
@@ -209,6 +211,7 @@ Item {
                 PageSlot { pageKey: "home"; page: home }
                 PageSlot { pageKey: "ai"; enabledPage: root.aiChatEnabled; page: aiChat }
                 PageSlot { pageKey: "tailnet"; enabledPage: root.tailnetEnabled; page: tailnet }
+                PageSlot { pageKey: "vps"; enabledPage: root.ociVpsEnabled; page: vps }
                 PageSlot { pageKey: "translator"; enabledPage: root.translatorEnabled; page: translator }
                 PageSlot { pageKey: "media"; enabledPage: root.mediaEnabled; page: media }
                 PageSlot { pageKey: "sports"; enabledPage: root.footballEnabled; page: football }
@@ -236,6 +239,10 @@ Item {
         Component {
             id: tailnet
             Tailnet {}
+        }
+        Component {
+            id: vps
+            Vps {}
         }
         Component {
             id: translator
