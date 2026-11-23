@@ -28,24 +28,24 @@ DialogListItem {
 
         RowLayout {
             // Name
-            spacing: 10
+            spacing: 12
             MaterialSymbol {
-                iconSize: Appearance.font.pixelSize.larger
+                iconSize: Appearance.font.pixelSize.huge
                 property int strength: root.wifiNetwork?.strength ?? 0
                 text: strength > 80 ? "signal_wifi_4_bar" : strength > 60 ? "network_wifi_3_bar" : strength > 40 ? "network_wifi_2_bar" : strength > 20 ? "network_wifi_1_bar" : "signal_wifi_0_bar"
-                color: Appearance.colors.colOnSurfaceVariant
+                color: root.colText
             }
             // Networks named off one prefix elide to byte-identical rows.
             MarqueeText {
                 Layout.fillWidth: true
-                color: Appearance.colors.colOnSurfaceVariant
+                color: root.colText
                 text: root.wifiNetwork?.ssid ?? Translation.tr("Unknown")
             }
             MaterialSymbol {
                 visible: (root.wifiNetwork?.isSecure || root.wifiNetwork?.active) ?? false
                 text: root.wifiNetwork?.active ? "check" : Network.wifiConnectTarget === root.wifiNetwork ? "settings_ethernet" : "lock"
                 iconSize: Appearance.font.pixelSize.larger
-                color: Appearance.colors.colOnSurfaceVariant
+                color: root.colSubtext
             }
         }
 
@@ -68,7 +68,7 @@ DialogListItem {
                 }
             }
 
-            RowLayout {
+            WindowDialogButtonRow {
                 Layout.fillWidth: true
 
                 Item {
@@ -83,6 +83,7 @@ DialogListItem {
                 }
 
                 DialogButton {
+                    confirm: true
                     buttonText: Translation.tr("Connect")
                     onClicked: {
                         Network.changePassword(root.wifiNetwork, passwordField.text);
@@ -100,9 +101,7 @@ DialogListItem {
                 DialogButton {
                     Layout.fillWidth: true
                     buttonText: Translation.tr("Open network portal")
-                    colBackground: Appearance.colors.colLayer4
-                    colBackgroundHover: Appearance.colors.colLayer4Hover
-                    colRipple: Appearance.colors.colLayer4Active
+                    confirm: true
                     onClicked: {
                         Network.openPublicWifiPortal()
                         GlobalStates.sidebarRightOpen = false

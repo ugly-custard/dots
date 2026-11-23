@@ -44,23 +44,25 @@ WindowDialog {
     StyledListView {
         Layout.fillHeight: true
         Layout.fillWidth: true
-        Layout.topMargin: -16
-        Layout.bottomMargin: -16
-        Layout.leftMargin: -root.contentPadding
-        Layout.rightMargin: -root.contentPadding
 
         clip: true
-        spacing: 0
+        spacing: 4
         // A refresh rewrites the whole peer list; rows popping in one by one
         // would read as churn rather than as arrival.
         animateAppearance: false
 
         // First row clears the exit node; the rest are the advertised peers.
-        header: TailscaleExitNodeItem {
-            exitNode: null
-            active: !Tailscale.exitNodeActive
+        // Wrapped because a header doesn't get the view's spacing.
+        header: Item {
             width: ListView.view.width
-            onPicked: Tailscale.clearExitNode()
+            implicitHeight: noneItem.implicitHeight + 4
+            TailscaleExitNodeItem {
+                id: noneItem
+                exitNode: null
+                active: !Tailscale.exitNodeActive
+                width: parent.width
+                onPicked: Tailscale.clearExitNode()
+            }
         }
         model: ScriptModel {
             values: Tailscale.exitNodes
@@ -73,12 +75,9 @@ WindowDialog {
             onPicked: node => Tailscale.setExitNode(node.ip)
         }
     }
-    StyledText {
+    WindowDialogParagraph {
         visible: Tailscale.exitNodes.length === 0
         Layout.fillWidth: true
-        wrapMode: Text.WordWrap
-        color: Appearance.colors.colSubtext
-        font.pixelSize: Appearance.font.pixelSize.small
         text: !Tailscale.available
             ? Translation.tr("Tailscale daemon is not running")
             : !Tailscale.running
@@ -98,6 +97,7 @@ WindowDialog {
         }
 
         DialogButton {
+            confirm: true
             buttonText: Translation.tr("Done")
             onClicked: root.dismiss()
         }

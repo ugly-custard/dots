@@ -13,11 +13,10 @@ ColumnLayout {
     readonly property list<var> appPwNodes: isSink ? Audio.outputAppNodes : Audio.inputAppNodes
     readonly property list<var> devices: isSink ? Audio.outputDevices : Audio.inputDevices
     readonly property bool hasApps: appPwNodes.length > 0
-    spacing: 16
+    spacing: 10
 
     DialogSectionListView {
         Layout.fillHeight: true
-        topMargin: 14
 
         model: ScriptModel {
             values: root.appPwNodes
@@ -42,7 +41,6 @@ ColumnLayout {
         id: deviceSelector
         Layout.fillHeight: false
         Layout.fillWidth: true
-        Layout.bottomMargin: 6
         model: root.devices.map(node => Audio.friendlyDeviceName(node))
         currentIndex: root.devices.findIndex(item => {
             if (root.isSink) {
@@ -64,14 +62,6 @@ ColumnLayout {
 
     component DialogSectionListView: StyledListView {
         Layout.fillWidth: true
-        Layout.topMargin: -22
-        Layout.bottomMargin: -16
-        Layout.leftMargin: -Appearance.rounding.large
-        Layout.rightMargin: -Appearance.rounding.large
-        topMargin: 12
-        bottomMargin: 12
-        leftMargin: 20
-        rightMargin: 20
 
         clip: true
         spacing: 4

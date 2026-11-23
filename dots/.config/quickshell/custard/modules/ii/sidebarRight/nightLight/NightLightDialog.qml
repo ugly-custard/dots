@@ -20,20 +20,18 @@ WindowDialog {
     WindowDialogTitle {
         text: Translation.tr("Eye protection")
     }
-    WindowDialogSeparator {
-        Layout.topMargin: -22
-        Layout.leftMargin: 0
-        Layout.rightMargin: 0
-    }
+    WindowDialogSeparator {}
     
     WindowDialogSectionHeader {
         text: Translation.tr("Night Light")
-        Layout.bottomMargin: -10
+        // The rows' gap, so a header binds to the group it names.
+        Layout.bottomMargin: -6
     }
 
     GroupedList {
         itemVerticalPadding: 16
-        bgcolor: Appearance.colors.colSurfaceContainerHigh  
+        bgcolor: Appearance.colors.colLayer4
+        bigRadius: Appearance.rounding.small
         ConfigSwitch {
             Layout.topMargin: -2
             iconSize: Appearance.font.pixelSize.larger
@@ -71,12 +69,13 @@ WindowDialog {
 
     WindowDialogSectionHeader {
         text: Translation.tr("Anti-flashbang (experimental)")
-        Layout.bottomMargin: -10
+        Layout.bottomMargin: -6
     }
 
     GroupedList {
         itemVerticalPadding: 16
-        bgcolor: Appearance.colors.colSurfaceContainerHigh
+        bgcolor: Appearance.colors.colLayer4
+        bigRadius: Appearance.rounding.small
         ConfigSwitch {
             Layout.topMargin: -2  
             iconSize: Appearance.font.pixelSize.larger
@@ -109,12 +108,13 @@ WindowDialog {
 
     WindowDialogSectionHeader {
         text: Translation.tr("Brightness")
-        Layout.bottomMargin: -10
+        Layout.bottomMargin: -6
     }
 
     GroupedList {
         itemVerticalPadding: 16
-        bgcolor: Appearance.colors.colSurfaceContainerHigh  
+        bgcolor: Appearance.colors.colLayer4
+        bigRadius: Appearance.rounding.small
 
         WindowDialogSlider {
             Layout.topMargin: -2
@@ -125,12 +125,13 @@ WindowDialog {
 
     WindowDialogSectionHeader {
         text: Translation.tr("Gamma")
-        Layout.bottomMargin: -10
+        Layout.bottomMargin: -6
     }
 
     GroupedList {
         itemVerticalPadding: 16
-        bgcolor: Appearance.colors.colSurfaceContainerHigh
+        bgcolor: Appearance.colors.colLayer4
+        bigRadius: Appearance.rounding.small
         WindowDialogSlider {
             from: Hyprsunset.gammaLowerLimit / 100
             value: Hyprsunset.gamma / 100
@@ -147,6 +148,7 @@ WindowDialog {
         }
 
         DialogButton {
+            confirm: true
             buttonText: Translation.tr("Done")
             onClicked: root.dismiss()
         }

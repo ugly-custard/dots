@@ -108,10 +108,7 @@ Item {
             DialogButton {
                 enabled: PolkitService.interactionAvailable
                 buttonText: Translation.tr("OK")
-                colBackground: Appearance.colors.colPrimary
-                colBackgroundHover: Appearance.colors.colPrimaryHover
-                colRipple: Appearance.colors.colPrimaryActive
-                colEnabled: Appearance.colors.colOnPrimary
+                confirm: true
                 onClicked: root.submit();
             }
         }

@@ -26,9 +26,9 @@ DialogListItem {
         spacing: 12
 
         MaterialSymbol {
-            iconSize: Appearance.font.pixelSize.larger
+            iconSize: Appearance.font.pixelSize.huge
             text: root.active ? "radio_button_checked" : "radio_button_unchecked"
-            color: root.active ? Appearance.colors.colPrimary : Appearance.colors.colOnSurfaceVariant
+            color: root.colText
         }
 
         ColumnLayout {
@@ -37,7 +37,7 @@ DialogListItem {
 
             StyledText {
                 Layout.fillWidth: true
-                color: Appearance.colors.colOnSurfaceVariant
+                color: root.colText
                 elide: Text.ElideRight
                 text: root.isNone ? Translation.tr("None (direct)") : root.exitNode.name
                 textFormat: Text.PlainText
@@ -45,7 +45,7 @@ DialogListItem {
             StyledText {
                 Layout.fillWidth: true
                 visible: !root.isNone && (root.exitNode.ip ?? "").length > 0
-                color: Appearance.colors.colSubtext
+                color: root.colSubtext
                 font.pixelSize: Appearance.font.pixelSize.smaller
                 elide: Text.ElideRight
                 text: root.isNone ? "" : root.exitNode.ip
@@ -57,7 +57,7 @@ DialogListItem {
             visible: !root.isNone && !root.exitNode.online
             text: "cloud_off"
             iconSize: Appearance.font.pixelSize.larger
-            color: Appearance.colors.colOnSurfaceVariant
+            color: root.colSubtext
 
             // A StyledToolTip follows its parent's `hovered`, and a symbol
             // has none - which reads as "always", so an offline node's

@@ -10,16 +10,19 @@ RippleButton {
     id: root
 
     property string buttonText
+    // The action the dialog is asking for. One flag rather than four colours at
+    // every call site, so every dialog's confirm is the same filled pill.
+    property bool confirm: false
     padding: 16
     implicitHeight: 36
     implicitWidth: buttonTextWidget.implicitWidth + padding * 2
     buttonRadius: Appearance?.rounding.full ?? 9999
 
-    property color colEnabled: Appearance?.colors.colPrimary ?? "#65558F"
+    property color colEnabled: root.confirm ? Appearance.colors.colOnPrimary : Appearance.colors.colPrimary
     property color colDisabled: Appearance?.m3colors.m3outline ?? "#8D8C96"
-    colBackground: ColorUtils.transparentize(Appearance.colors.colLayer3)
-    colBackgroundHover: Appearance.colors.colLayer3Hover
-    colRipple: Appearance.colors.colLayer3Active
+    colBackground: root.confirm ? Appearance.colors.colPrimary : ColorUtils.transparentize(Appearance.colors.colLayer3)
+    colBackgroundHover: root.confirm ? Appearance.colors.colPrimaryHover : Appearance.colors.colLayer3Hover
+    colRipple: root.confirm ? Appearance.colors.colPrimaryActive : Appearance.colors.colLayer3Active
     property alias colText: buttonTextWidget.color
 
     // Read off `colBackground`, not `buttonColor`: the latter is transparentized

@@ -7,19 +7,28 @@ import Quickshell
 import Quickshell.Services.Pipewire
 import Qt5Compat.GraphicalEffects
 
-Item {
+// Drawn as a DialogListItem tile so the mixer reads like the other dialogs' rows.
+Rectangle {
     id: root
     required property PwNode node
     PwObjectTracker {
         objects: [root.node]
     }
 
-    implicitHeight: rowLayout.implicitHeight
+    radius: Appearance.rounding.small
+    color: Appearance.colors.colLayer4
+    implicitHeight: rowLayout.implicitHeight + 20
 
     RowLayout {
         id: rowLayout
-        anchors.fill: parent
-        spacing: 6
+        anchors {
+            fill: parent
+            topMargin: 10
+            bottomMargin: 10
+            leftMargin: 12
+            rightMargin: 12
+        }
+        spacing: 12
 
         MouseArea {
             property real size: 36
@@ -76,7 +85,7 @@ Item {
                 visible: root.node?.audio.muted ?? false
                 text: root.node?.isSink ? "volume_off" : "mic_off"
                 iconSize: 22
-                color: Appearance.colors.colOnLayer1
+                color: Appearance.colors.colOnLayer4
             }
         }
 

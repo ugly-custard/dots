@@ -23,12 +23,12 @@ DialogListItem {
             leftMargin: root.horizontalPadding
             rightMargin: root.horizontalPadding
         }
-        spacing: 10
+        spacing: 12
 
         MaterialSymbol {
             text: root.isActive ? "vpn_lock" : "vpn_key"
-            iconSize: Appearance.font.pixelSize.larger
-            color: root.isActive ? Appearance.colors.colPrimary : Appearance.colors.colOnSurfaceVariant
+            iconSize: Appearance.font.pixelSize.huge
+            color: root.colText
         }
 
         ColumnLayout {
@@ -40,12 +40,12 @@ DialogListItem {
                 text: root.profile.name
                 elide: Text.ElideRight
                 textFormat: Text.PlainText
-                color: Appearance.colors.colOnSurfaceVariant
+                color: root.colText
             }
             StyledText {
                 text: (root.profile.type === "wireguard" ? "WireGuard" : "OpenVPN") + (root.isActive ? " • " + Translation.tr("Connected") : "")
                 font.pixelSize: Appearance.font.pixelSize.smaller
-                color: Appearance.colors.colSubtext
+                color: root.colSubtext
             }
         }
 
@@ -53,7 +53,7 @@ DialogListItem {
             visible: root.isActive && !root.confirmingDelete
             text: "check"
             iconSize: Appearance.font.pixelSize.larger
-            color: Appearance.colors.colOnSurfaceVariant
+            color: root.colSubtext
         }
 
         DialogButton {
@@ -83,7 +83,7 @@ DialogListItem {
                     anchors.centerIn: parent
                     text: "delete"
                     iconSize: 18
-                    color: Appearance.colors.colSubtext
+                    color: root.colSubtext
                 }
             }
         }

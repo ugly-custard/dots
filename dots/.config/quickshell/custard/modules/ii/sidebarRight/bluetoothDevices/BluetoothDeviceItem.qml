@@ -10,16 +10,12 @@ DialogListItem {
     required property var device
     property bool expanded: false
     pointingHandCursor: !expanded
+    active: BluetoothStatus.isConnected(root.device)
+    // Unlike a network row, a connected device row still opens its actions.
+    colBackgroundHover: active ? Appearance.colors.colPrimaryContainerHover : Appearance.colors.colLayer4Hover
 
     onClicked: expanded = !expanded
     altAction: () => expanded = !expanded
-    
-    component ActionButton: DialogButton {
-        colBackground: Appearance.colors.colPrimary
-        colBackgroundHover: Appearance.colors.colPrimaryHover
-        colRipple: Appearance.colors.colPrimaryActive
-        colText: Appearance.colors.colOnPrimary
-    }
 
     contentItem: ColumnLayout {
         anchors {
@@ -32,12 +28,12 @@ DialogListItem {
 
         RowLayout {
             // Name
-            spacing: 10
+            spacing: 12
 
             MaterialSymbol {
-                iconSize: Appearance.font.pixelSize.larger
+                iconSize: Appearance.font.pixelSize.huge
                 text: Icons.getBluetoothDeviceMaterialSymbol(root.device?.icon || "")
-                color: Appearance.colors.colOnSurfaceVariant
+                color: root.colText
             }
 
             ColumnLayout {
@@ -47,14 +43,14 @@ DialogListItem {
                 // elsewhere; the status line below is ours and stays elided.
                 MarqueeText {
                     Layout.fillWidth: true
-                    color: Appearance.colors.colOnSurfaceVariant
+                    color: root.colText
                     text: root.device?.name || Translation.tr("Unknown device")
                 }
                 StyledText {
                     visible: (BluetoothStatus.isConnected(root.device) || root.device?.paired) ?? false
                     Layout.fillWidth: true
                     font.pixelSize: Appearance.font.pixelSize.smaller
-                    color: Appearance.colors.colSubtext
+                    color: root.colSubtext
                     elide: Text.ElideRight
                     text: {
                         if (!root.device?.paired) return "";
@@ -69,7 +65,7 @@ DialogListItem {
             MaterialSymbol {
                 text: "keyboard_arrow_down"
                 iconSize: Appearance.font.pixelSize.larger
-                color: Appearance.colors.colOnLayer3
+                color: root.colSubtext
                 rotation: root.expanded ? 180 : 0
                 Behavior on rotation {
                     animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
@@ -77,13 +73,13 @@ DialogListItem {
             }
         }
 
-        RowLayout {
+        WindowDialogButtonRow {
             visible: root.expanded
             Layout.topMargin: 8
             Item {
                 Layout.fillWidth: true
             }
-            ActionButton {
+            DialogButton {
                 readonly property bool p: root.device?.paired ?? false
                 colBackground: p ? Appearance.colors.colError : ColorUtils.transparentize(Appearance.colors.colLayer3, 1)
                 colBackgroundHover: p ? Appearance.colors.colErrorHover : ColorUtils.transparentize(Appearance.colors.colLayer3, 1)
@@ -101,7 +97,8 @@ DialogListItem {
                     }
                 }
             }
-            ActionButton {
+            DialogButton {
+                confirm: true
                 buttonText: BluetoothStatus.isConnected(root.device) ? Translation.tr("Disconnect") : Translation.tr("Connect")
 
                 onClicked: {

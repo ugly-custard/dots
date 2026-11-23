@@ -2,44 +2,33 @@ import qs
 import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
-import qs.modules.common.functions
 import QtQuick
-import QtQuick.Controls
 import QtQuick.Layouts
-import Qt5Compat.GraphicalEffects
-import Quickshell.Io
 import Quickshell.Bluetooth
 import Quickshell
-import Quickshell.Wayland
 
 WindowDialog {
     id: root
     backgroundHeight: 600
+    readonly property var adapter: Bluetooth.defaultAdapter
 
     WindowDialogTitle {
         text: Translation.tr("Bluetooth devices")
     }
     WindowDialogSeparator {
-        visible: !(Bluetooth.defaultAdapter?.discovering ?? false)
+        visible: !(root.adapter?.discovering ?? false)
     }
     StyledIndeterminateProgressBar {
-        visible: Bluetooth.defaultAdapter?.discovering ?? false
+        visible: root.adapter?.discovering ?? false
         Layout.fillWidth: true
-        Layout.topMargin: -8
-        Layout.bottomMargin: -8
-        Layout.leftMargin: -root.contentPadding
-        Layout.rightMargin: -root.contentPadding
     }
     StyledListView {
+        id: devicesView
         Layout.fillHeight: true
         Layout.fillWidth: true
-        Layout.topMargin: -16
-        Layout.bottomMargin: -16
-        Layout.leftMargin: -root.contentPadding
-        Layout.rightMargin: -root.contentPadding
 
         clip: true
-        spacing: 0
+        spacing: 4
         animateAppearance: false
 
         model: ScriptModel {
@@ -52,6 +41,16 @@ WindowDialog {
                 left: parent?.left
                 right: parent?.right
             }
+        }
+
+        PagePlaceholder {
+            shown: devicesView.count === 0
+            icon: !(root.adapter?.enabled ?? false) ? "bluetooth_disabled" : "bluetooth_searching"
+            title: !root.adapter ? Translation.tr("No Bluetooth adapter")
+                : !root.adapter.enabled ? Translation.tr("Bluetooth is off")
+                : root.adapter.discovering ? Translation.tr("Looking for devices")
+                : Translation.tr("No devices found")
+            shape: MaterialShape.Shape.Cookie7Sided
         }
     }
     WindowDialogSeparator {}
@@ -69,6 +68,7 @@ WindowDialog {
         }
 
         DialogButton {
+            confirm: true
             buttonText: Translation.tr("Done")
             onClicked: root.dismiss()
         }

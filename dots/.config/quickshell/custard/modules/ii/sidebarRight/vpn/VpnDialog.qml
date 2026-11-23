@@ -19,56 +19,15 @@ WindowDialog {
     StyledIndeterminateProgressBar {
         visible: Vpn.busy
         Layout.fillWidth: true
-        Layout.topMargin: -8
-        Layout.bottomMargin: -8
-        Layout.leftMargin: -root.contentPadding
-        Layout.rightMargin: -root.contentPadding
-    }
-
-    ColumnLayout {
-        visible: Vpn.profiles.length === 0
-        Layout.fillWidth: true
-        Layout.fillHeight: true
-        spacing: 8
-
-        Item { Layout.fillHeight: true }
-
-        MaterialSymbol {
-            Layout.fillWidth: true
-            horizontalAlignment: Text.AlignHCenter
-            text: "vpn_key_off"
-            iconSize: 48
-            color: Appearance.colors.colSubtext
-        }
-        StyledText {
-            Layout.fillWidth: true
-            horizontalAlignment: Text.AlignHCenter
-            text: Translation.tr("No VPN profiles yet")
-            color: Appearance.colors.colOnSurfaceVariant
-        }
-        StyledText {
-            Layout.fillWidth: true
-            horizontalAlignment: Text.AlignHCenter
-            text: Translation.tr("Import a WireGuard or OpenVPN file")
-            font.pixelSize: Appearance.font.pixelSize.smaller
-            color: Appearance.colors.colSubtext
-        }
-
-        Item { Layout.fillHeight: true }
     }
 
     ListView {
         id: profilesView
-        visible: Vpn.profiles.length > 0
         Layout.fillHeight: true
         Layout.fillWidth: true
-        Layout.topMargin: -16
-        Layout.bottomMargin: -16
-        Layout.leftMargin: -root.contentPadding
-        Layout.rightMargin: -root.contentPadding
 
         clip: true
-        spacing: 0
+        spacing: 4
 
         model: ScriptModel {
             values: Vpn.profiles
@@ -80,6 +39,15 @@ WindowDialog {
             required property var modelData
             profile: modelData
             width: ListView.view.width
+        }
+
+        PagePlaceholder {
+            shown: Vpn.profiles.length === 0
+            icon: "vpn_key_off"
+            title: Translation.tr("No VPN profiles yet")
+            description: Translation.tr("Import a WireGuard or OpenVPN file")
+            descriptionHorizontalAlignment: Text.AlignHCenter
+            shape: MaterialShape.Shape.Cookie7Sided
         }
     }
 
@@ -95,6 +63,7 @@ WindowDialog {
         }
 
         DialogButton {
+            confirm: true
             buttonText: Translation.tr("Done")
             onClicked: root.dismiss()
         }

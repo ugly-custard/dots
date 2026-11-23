@@ -23,11 +23,7 @@ WindowDialog {
         text: "Select icon"
     }
 
-    WindowDialogSeparator {
-        Layout.topMargin: -22
-        Layout.leftMargin: 0
-        Layout.rightMargin: 0
-    }
+    WindowDialogSeparator {}
 
     StyledGridView {
         id: grid
@@ -64,9 +60,8 @@ WindowDialog {
                 }
                 Rectangle {
                     anchors.fill: parent
-                    radius: 10
-                    color: Appearance.colors.colLayer1
-                    opacity: mouseArea.containsMouse ? 0.3 : 0
+                    radius: Appearance.rounding.small
+                    color: mouseArea.containsMouse ? Appearance.colors.colLayer4Hover : "transparent"
                 }
             }
         }
@@ -95,6 +90,7 @@ WindowDialog {
         }
 
         DialogButton {
+            confirm: true
             buttonText: "Done"
             onClicked: root.dismiss()
         }

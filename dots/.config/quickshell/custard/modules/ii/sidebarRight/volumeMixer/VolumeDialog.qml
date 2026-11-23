@@ -17,11 +17,7 @@ WindowDialog {
         text: root.isSink ? Translation.tr("Audio output") : Translation.tr("Audio input")
     }
 
-    WindowDialogSeparator {
-        Layout.topMargin: -22
-        Layout.leftMargin: 0
-        Layout.rightMargin: 0
-    }
+    WindowDialogSeparator {}
 
     VolumeDialogContent {
         isSink: root.isSink
@@ -41,6 +37,7 @@ WindowDialog {
         }
 
         DialogButton {
+            confirm: true
             buttonText: Translation.tr("Done")
             onClicked: root.dismiss()
         }

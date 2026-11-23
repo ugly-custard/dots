@@ -11,12 +11,13 @@ Rectangle {
     property bool show: false
     default property alias data: contentColumn.data
     property real backgroundHeight: dialogBackground.implicitHeight
-    property real backgroundWidth: 350
+    // Equal to the corner radius, so content clears the curve the same way in
+    // every dialog, sidebar or standalone.
+    property real contentPadding: Appearance.rounding.normal
+    // Inset well past the sidebar's cards so the dialog reads as floating
+    // above them rather than as another card in the stack.
+    property real backgroundWidth: width - 28 * 2
     property real backgroundAnimationMovementDistance: 60
-    // One padding for both the content margin and the derived card height, so
-    // restyling the corner no longer restyles the padding. Deliberately a step
-    // above M3's 24dp, at the maintainer's request.
-    property real contentPadding: 32
     
     signal dismiss()
     Keys.onPressed: (event) => {
@@ -55,7 +56,7 @@ Rectangle {
     Rectangle {
         id: dialogBackground
         anchors.horizontalCenter: parent.horizontalCenter
-        radius: Appearance.rounding.large
+        radius: Appearance.rounding.normal
         color: Appearance.m3colors.m3surfaceContainerHigh // Use opaque version of layer3
         
         property real targetY: root.height / 2 - root.backgroundHeight / 2
@@ -86,13 +87,12 @@ Rectangle {
 
         ColumnLayout {
             id: contentColumn
-            // Published for children that bleed to the card's edge.
-            readonly property real contentPadding: root.contentPadding
             anchors {
                 fill: parent
                 margins: root.contentPadding
             }
-            spacing: 16
+            // The sidebar's gap between cards.
+            spacing: 10
             opacity: root.show ? 1 : 0
             Behavior on opacity {
                 animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)

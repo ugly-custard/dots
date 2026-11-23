@@ -20,22 +20,14 @@ WindowDialog {
     StyledIndeterminateProgressBar {
         visible: Network.wifiScanning
         Layout.fillWidth: true
-        Layout.topMargin: -8
-        Layout.bottomMargin: -8
-        Layout.leftMargin: -root.contentPadding
-        Layout.rightMargin: -root.contentPadding
     }
     ListView {
         id: networksView
         Layout.fillHeight: true
         Layout.fillWidth: true
-        Layout.topMargin: -16
-        Layout.bottomMargin: -16
-        Layout.leftMargin: -root.contentPadding
-        Layout.rightMargin: -root.contentPadding
 
         clip: true
-        spacing: 0
+        spacing: 4
 
         model: ScriptModel {
             values: Network.friendlyWifiNetworks
@@ -47,6 +39,15 @@ WindowDialog {
             required property WifiAccessPoint modelData
             wifiNetwork: modelData
             width: ListView.view.width
+        }
+
+        PagePlaceholder {
+            shown: networksView.count === 0
+            icon: Network.wifiEnabled ? "wifi_find" : "wifi_off"
+            title: !Network.wifiEnabled ? Translation.tr("Wi-Fi is off")
+                : Network.wifiScanning ? Translation.tr("Looking for networks")
+                : Translation.tr("No networks found")
+            shape: MaterialShape.Shape.Cookie7Sided
         }
     }
     WindowDialogSeparator {}
@@ -64,6 +65,7 @@ WindowDialog {
         }
 
         DialogButton {
+            confirm: true
             buttonText: Translation.tr("Done")
             onClicked: root.dismiss()
         }
