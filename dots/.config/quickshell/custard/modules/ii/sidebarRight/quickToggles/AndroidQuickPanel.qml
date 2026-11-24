@@ -29,7 +29,7 @@ AbstractQuickPanel {
     readonly property real baseCellHeight: 56
 
     readonly property list<string> availableToggleTypes: {
-        const base = ["network", "bluetooth", "idleInhibitor", "easyEffects", "nightLight", "darkMode", "cloudflareWarp", "gameMode", "screenSnip", "colorPicker", "onScreenKeyboard", "mic", "audio", "notifications", "powerProfile","musicRecognition", "antiFlashbang", "vpn", "tailscale"]
+        const base = ["network", "bluetooth", "idleInhibitor", "easyEffects", "nightLight", "darkMode", "cloudflareWarp", "gameMode", "screenSnip", "colorPicker", "onScreenKeyboard", "mic", "audio", "notifications", "powerProfile","musicRecognition", "antiFlashbang", "vpn", "tailscale", "phoneConnect"]
         return WM.compositor === "hyprland" ? base : base.filter(t => t !== "gameMode")
     }
     readonly property int columns: Config.options.sidebar.quickToggles.android.columns
@@ -119,6 +119,7 @@ AbstractQuickPanel {
                             onOpenWifiDialog: root.openWifiDialog()
                             onOpenVpnDialog: root.openVpnDialog()
                             onOpenTailscaleDialog: root.openTailscaleDialog()
+                            onOpenPhoneTab: root.openPhoneTab()
                         }
                     }
                 }

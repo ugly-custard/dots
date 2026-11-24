@@ -62,6 +62,9 @@ Singleton {
     property bool crosshairOpen: false
     property bool equalizerOpen: false
     property bool sidebarLeftOpen: false
+    // A left-sidebar page to show next ("phone"); SidebarLeftContent consumes
+    // and clears it, so later opens keep whatever page the user left on.
+    property string sidebarLeftTab: ""
     property bool sidebarRightOpen: false
     property bool mediaControlsOpen: false
     // The idle path: hypridle's listener blanks every screen, and the ladder

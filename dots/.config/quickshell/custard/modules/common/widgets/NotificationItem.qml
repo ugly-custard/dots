@@ -1,4 +1,3 @@
-import qs
 import qs.modules.common
 import qs.services
 import qs.modules.common.functions
@@ -11,6 +10,27 @@ import Quickshell.Services.Notifications
 Item { // Notification item area
     id: root
     property var notificationObject
+    // See NotificationGroup: the operations this card is allowed to perform,
+    // defaulting to the shell's own service.
+    property NotificationController controller: NotificationController {}
+    // Inline reply, which only some backends have: the freedesktop server has
+    // no reply channel at all, and a phone notification has one only when the
+    // posting app attached a `replyId`. Both questions are the controller's.
+    readonly property bool canReply: root.controller.supportsReply
+        && root.controller.canReply(root.notificationObject)
+    property bool replying: false
+    // One scalar for the reply row's height keeps the card's content height
+    // continuous both ways; flipping `visible` dropped the row in one frame
+    // while the card was still shrinking.
+    property real replyReveal: root.canReply && root.replying ? 1 : 0
+    Behavior on replyReveal {
+        NumberAnimation {
+            id: replyRevealAnimation
+            duration: Appearance.animation.elementMove.duration
+            easing.type: Appearance.animation.elementMove.type
+            easing.bezierCurve: Appearance.animation.elementMove.bezierCurve
+        }
+    }
     property bool expanded: false
     property bool onlyNotification: false
     property real fontSize: Appearance.font.pixelSize.small
@@ -57,7 +77,7 @@ Item { // Notification item area
             easing.bezierCurve: Appearance.animation.elementMove.bezierCurve
         }
         onFinished: () => {
-            Notifications.discardNotification(notificationObject.notificationId);
+            root.controller.discard(root.notificationObject);
         }
     }
 
@@ -131,7 +151,11 @@ Item { // Notification item area
             ColorUtils.transparentize(Appearance.colors.colLayer3)
 
         implicitHeight: expanded ? (contentColumn.implicitHeight + padding * 2) : summaryRow.implicitHeight
+        // Stands down while the reply row is revealing: that reveal is
+        // already continuous, and a second easing chasing it left the card
+        // taller than its content for a beat.
         Behavior on implicitHeight {
+            enabled: !replyRevealAnimation.running
             animation: Appearance.animation.elementMove.numberAnimation.createObject(this)
         }
 
@@ -200,10 +224,9 @@ Item { // Notification item area
                             `${NotificationUtils.processNotificationBody(notificationObject.body, notificationObject.appName || notificationObject.summary).replace(/\n/g, "<br/>")}`
                     }
 
-                    onLinkActivated: (link) => {
-                        Qt.openUrlExternally(link)
-                        GlobalStates.sidebarRightOpen = false
-                    }
+                    // The shell's cards sit in the right sidebar, the phone's
+                    // in the left; which one closes is the backend's to say.
+                    onLinkActivated: link => root.controller.openLink(link)
                     
                     PointingHandLinkHover {}
                 }
@@ -269,7 +292,7 @@ Item { // Notification item area
 
                             Repeater {
                                 id: actionRepeater
-                                model: notificationObject.actions
+                                model: root.controller.actionsOf(root.notificationObject)
                                 NotificationActionButton {
                                     id: notifAction
                                     required property var modelData
@@ -277,8 +300,31 @@ Item { // Notification item area
                                     buttonText: modelData.text
                                     urgency: notificationObject.urgency
                                     onClicked: {
-                                        Notifications.attemptInvokeAction(notificationObject.notificationId, modelData.identifier);
+                                        root.controller.invokeAction(root.notificationObject, modelData);
                                     }
+                                }
+                            }
+
+                            NotificationActionButton {
+                                id: replyToggle
+                                visible: root.canReply
+                                Layout.fillWidth: true
+                                urgency: notificationObject.urgency
+                                toggled: root.replying
+                                onClicked: root.replying = !root.replying
+
+                                contentItem: MaterialSymbol {
+                                    anchors.centerIn: parent
+                                    horizontalAlignment: Text.AlignHCenter
+                                    verticalAlignment: Text.AlignVCenter
+                                    text: "reply"
+                                    iconSize: Appearance.font.pixelSize.larger
+                                    color: (notificationObject.urgency == NotificationUrgency.Critical) ?
+                                        Appearance.m3colors.m3onSurfaceVariant : Appearance.m3colors.m3onSurface
+                                }
+
+                                StyledToolTip {
+                                    text: Translation.tr("Reply")
                                 }
                             }
 
@@ -313,6 +359,66 @@ Item { // Notification item area
                                 }
                             }
                             
+                        }
+                    }
+                }
+
+                // The reply field, under the actions rather than among them:
+                // it is a text entry and they are chips.
+                Item {
+                    Layout.fillWidth: true
+                    // Always laid out, never toggled: flipping `visible` made
+                    // the column add or drop its spacing in one frame. The
+                    // spacing rides the reveal instead, as a margin that
+                    // cancels it while the row is away.
+                    visible: root.canReply
+                    Layout.topMargin: -(parent?.spacing ?? 0) * (1 - root.replyReveal)
+                    opacity: root.replying ? 1 : 0
+                    Behavior on opacity {
+                        animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
+                    }
+                    clip: true
+                    implicitHeight: replyRow.implicitHeight * root.replyReveal
+                    RowLayout {
+                        id: replyRow
+                        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                        spacing: 4
+
+                        ToolbarTextField {
+                            id: replyField
+                            Layout.fillWidth: true
+                            // The chip height, with padding that fits it: the
+                            // default 12px padding around a 14px font wants 38.
+                            implicitHeight: 34
+                            padding: 8
+                            colBackground: Appearance.colors.colLayer3
+                            placeholderText: Translation.tr("Reply…")
+                            onAccepted: replySendButton.send()
+                        }
+
+                        NotificationActionButton {
+                            id: replySendButton
+                            urgency: notificationObject.urgency
+                            enabled: replyField.text.length > 0
+
+                            function send(): void {
+                                if (replyField.text.length === 0)
+                                    return;
+                                root.controller.reply(root.notificationObject, replyField.text);
+                                replyField.text = "";
+                                root.replying = false;
+                            }
+
+                            onClicked: replySendButton.send()
+
+                            contentItem: MaterialSymbol {
+                                anchors.centerIn: parent
+                                horizontalAlignment: Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
+                                text: "send"
+                                iconSize: Appearance.font.pixelSize.larger
+                                color: Appearance.colors.colOnLayer2
+                            }
                         }
                     }
                 }

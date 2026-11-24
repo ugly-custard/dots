@@ -8,9 +8,13 @@ Rectangle {
     property alias materialIcon: icon.text
     property alias text: noticeText.text
     default property alias data: buttonRow.data
+    // A PAIR rather than one colour: re-tinting only the surface would leave
+    // the glyph and text in the previous role's on-colour.
+    property color colBackground: Appearance.colors.colPrimaryContainer
+    property color colOnBackground: Appearance.colors.colOnPrimaryContainer
 
     radius: Appearance.rounding.normal
-    color: Appearance.colors.colPrimaryContainer
+    color: root.colBackground
     implicitWidth: mainRowLayout.implicitWidth + mainRowLayout.anchors.margins * 2
     implicitHeight: mainRowLayout.implicitHeight + mainRowLayout.anchors.margins * 2
 
@@ -26,7 +30,7 @@ Rectangle {
             Layout.alignment: Qt.AlignTop
             text: "info"
             iconSize: Appearance.font.pixelSize.huge
-            color: Appearance.colors.colOnPrimaryContainer
+            color: root.colOnBackground
         }
 
         ColumnLayout {
@@ -37,7 +41,7 @@ Rectangle {
                 id: noticeText
                 Layout.fillWidth: true
                 text: "Notice message"
-                color: Appearance.colors.colOnPrimaryContainer
+                color: root.colOnBackground
                 wrapMode: Text.WordWrap
             }
 

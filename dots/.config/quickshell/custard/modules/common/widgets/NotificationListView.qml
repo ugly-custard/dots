@@ -8,6 +8,9 @@ import Quickshell
 StyledListView { // Scrollable window
     id: root
     property bool popup: false
+    // Where the cards' groups come from and what their buttons do; the default
+    // is the shell's own notification server.
+    property NotificationController controller: NotificationController {}
 
     spacing: 3
 
@@ -72,15 +75,14 @@ StyledListView { // Scrollable window
     Component.onCompleted: Qt.callLater(root.refreshCardItems)
 
     model: ScriptModel {
-        values: root.popup ? Notifications.popupAppNameList : Notifications.appNameList
+        values: root.controller.appNames(root.popup)
     }
     delegate: NotificationGroup {
         required property int index
         required property var modelData
         popup: root.popup
         width: ListView.view.width // https://doc.qt.io/qt-6/qml-qtquick-listview.html
-        notificationGroup: popup ? 
-            Notifications.popupGroupsByAppName[modelData] :
-            Notifications.groupsByAppName[modelData]
+        controller: root.controller
+        notificationGroup: root.controller.groupForApp(modelData, popup)
     }
 }

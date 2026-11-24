@@ -18,6 +18,11 @@ Item {
         swipeView.currentItem?.forceActiveFocus()
     }
 
+    function goTo(key) {
+        const index = root.pages.findIndex(page => page.key === key)
+        if (index >= 0) swipeView.currentIndex = index
+    }
+
     Keys.onPressed: (event) => {
         if (event.modifiers === Qt.ControlModifier) {
             if (event.key === Qt.Key_PageDown) {

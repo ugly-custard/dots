@@ -7,6 +7,7 @@ RowLayout {
     id: root
     property string text: ""
     property string icon
+    property string infoText: ""
     property alias value: spinBoxWidget.value
     property alias stepSize: spinBoxWidget.stepSize
     property alias from: spinBoxWidget.from
@@ -28,6 +29,9 @@ RowLayout {
             text: root.text
             color: Appearance.colors.colOnSecondaryContainer
             opacity: root.enabled ? 1 : 0.4
+        }
+        InfoTooltipIcon {
+            tooltipText: root.infoText
         }
     }
 

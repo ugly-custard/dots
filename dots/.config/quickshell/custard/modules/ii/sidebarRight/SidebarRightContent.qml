@@ -499,6 +499,12 @@ Item {
                 function onOpenWifiDialog() { root.showWifiDialog = true; }
                 function onOpenVpnDialog() { root.showVpnDialog = true; }
                 function onOpenTailscaleDialog() { root.showTailscaleDialog = true; }
+                function onOpenPhoneTab() {
+                    PhoneConnect.refresh();
+                    GlobalStates.sidebarLeftTab = "phone";
+                    GlobalStates.sidebarLeftOpen = true;
+                    GlobalStates.sidebarRightOpen = false;
+                }
             }
         }
     }

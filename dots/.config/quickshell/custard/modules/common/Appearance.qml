@@ -470,6 +470,27 @@ Singleton {
         function staggerDelay(rank: int, step: int, leadIn: int): int {
             return MotionPolicy.staggerDelay(rank, step, leadIn);
         }
+        // StaggerEntrance's three-channel member arrival. The rise is a
+        // distance on the spacing rhythm, not a duration; the scale START is
+        // derived from it by the policy, floored at the survey's measured
+        // 0.85, so the scale's excursion stays the rise's size at any width.
+        readonly property real entranceRise: 20
+        function entranceScaleFrom(reference: real): real {
+            return MotionPolicy.entranceScaleFrom(motion.entranceRise, reference);
+        }
+
+        // Convergent arrival: a member starts a short reach away on its own
+        // side and settles with a slight overshoot (motion_policy.js's
+        // converge block carries the measured provenance).
+        readonly property real convergeReachX: 20
+        readonly property real convergeReachY: 12
+        readonly property real convergeScaleFrom: 0.92
+        function convergeFrom(normX: real, rankParity: int): var {
+            return MotionPolicy.convergeFrom(normX, rankParity);
+        }
+        function convergeSettle(appear: real): real {
+            return MotionPolicy.convergeSettle(appear);
+        }
     }
 
     

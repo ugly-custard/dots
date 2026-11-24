@@ -864,6 +864,12 @@ Singleton {
                     property bool enable: true
                     property int pollInterval: 5000 // ms
                 }
+                property JsonObject phoneConnect: JsonObject {
+                    property bool enable: true
+                    // Battery/reachability drift slowly, and each sweep is a
+                    // chain of busctl processes - poll gentler than the others.
+                    property int pollInterval: 10000 // ms
+                }
             }
 
             property JsonObject notifications: JsonObject {
@@ -985,6 +991,11 @@ Singleton {
                     property int delay: 300 // Delay before sending request. Reduces (potential) rate limits and lag.
                 }
                 property JsonObject tailnet: JsonObject {
+                    property bool enable: true
+                }
+                property JsonObject phone: JsonObject {
+                    // Also the notification mirror's dedupe: PhoneNotifications
+                    // reads this as `mirrorActive`.
                     property bool enable: true
                 }
                 property JsonObject ociVps: JsonObject {
@@ -1195,6 +1206,61 @@ Singleton {
                     property list<string> networkNameKeywords: ["airport", "cafe", "college", "company", "eduroam", "free", "guest", "public", "school", "university"]
                     property list<string> fileKeywords: ["anime", "booru", "ecchi", "hentai", "yande.re", "konachan", "breast", "nipples", "pussy", "nsfw", "spoiler", "girl"]
                     property list<string> linkKeywords: ["hentai", "porn", "sukebei", "hitomi.la", "rule34", "gelbooru", "fanbox", "dlsite"]
+                }
+            }
+
+            property JsonObject phone: JsonObject {
+                property bool showPeripheralCards: true // the mirror / webcam / microphone cards
+                property JsonObject contacts: JsonObject {
+                    property bool enabled: true
+                    property list<string> favoriteIds: []
+                    property string sortBy: "first" // first | last
+                    property bool hideUnnamed: true
+                }
+                property JsonObject scrcpy: JsonObject {
+                    property bool stayAwake: false
+                    property bool turnScreenOff: false
+                    property bool noPowerOn: false
+                    property bool noAudio: false
+                    property bool showTouches: false
+                    property bool fullscreen: false
+                    property bool alwaysOnTop: false
+                    property int maxFps: 0 // 0 = the phone's own rate
+                    property string bitRate: "8M"
+                    property int maxSize: 0 // 0 = native
+                    property int videoBuffer: 0 // ms
+                    property bool useWireless: false
+                    property bool autoWirelessIp: true // the address KDE Connect reports
+                    property string wirelessIp: ""
+                    property string wirelessPort: "5555"
+                    property JsonObject appMode: JsonObject {
+                        property bool enabled: true
+                        property bool flexDisplay: true // --new-display + --flex-display
+                        property int displayWidth: 1280
+                        property int displayHeight: 960
+                        property int density: 160
+                        property bool keepActive: true
+                        property bool systemDecorations: true
+                        property list<string> favoritePackages: []
+                    }
+                }
+                property JsonObject webcam: JsonObject {
+                    property string cameraFacing: "front" // front | back - scrcpy opens it; DroidCam's app picks its own
+                    property string resolution: "1280x720"
+                    property int bitrateMbps: 8 // scrcpy only; 8 is scrcpy's own default
+                    property int fps: 0 // scrcpy only; 0 = the camera's default (30)
+                    property bool mirrorHorizontally: false
+                    property int rotateDegrees: 0
+                    property string connection: "wifi" // wifi | usb - DroidCam only; scrcpy always rides adb
+                    property string wifiIp: ""
+                    property int port: 4747
+                }
+                property JsonObject microphone: JsonObject {
+                    property string connection: "wifi" // wifi | usb
+                    property string wifiIp: ""
+                    property int port: 4748
+                    property int micGain: 100 // percent
+                    property bool setAsDefault: false
                 }
             }
         }

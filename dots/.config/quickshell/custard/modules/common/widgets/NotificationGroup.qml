@@ -13,6 +13,9 @@ import Quickshell.Services.Notifications
 MouseArea { // Notification group area
     id: root
     property var notificationGroup
+    // The operations this card may perform; the default is the shell's own
+    // notification server.
+    property NotificationController controller: NotificationController {}
     // The group as last SEEN: on the way out the lookup behind
     // `notificationGroup` goes empty while the delegate is still sliding
     // (the list keeps it for the remove transition), and a card that read
@@ -49,10 +52,10 @@ MouseArea { // Notification group area
     onContainsMouseChanged: {
         if (!root.popup) return;
         if (root.containsMouse) root.notifications.forEach(notif => {
-            Notifications.cancelTimeout(notif.notificationId);
+            root.controller.cancelTimeout(notif);
         });
         else root.notifications.forEach(notif => {
-            Notifications.timeoutNotification(notif.notificationId);
+            root.controller.timeout(notif);
         });
     }
 
@@ -70,10 +73,7 @@ MouseArea { // Notification group area
             easing.bezierCurve: Appearance.animation.elementMove.bezierCurve
         }
         onFinished: () => {
-            // One call for the whole group, so the list is rewritten and the file
-            // saved once instead of once per notification.
-            const ids = root.notifications.map((notif) => notif.notificationId);
-            Qt.callLater(() => Notifications.discardNotifications(ids));
+            root.controller.discardAll(root.notifications);
         }
     }
 
@@ -261,6 +261,7 @@ MouseArea { // Notification group area
                         required property int index
                         required property var modelData
                         notificationObject: modelData
+                        controller: root.controller
                         expanded: root.expanded
                         onlyNotification: (root.notificationCount === 1)
                         opacity: (!root.expanded && index == 1 && root.notificationCount > 2) ? 0.5 : 1
