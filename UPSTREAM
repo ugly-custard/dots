@@ -1,5 +1,5 @@
 # name  sha         srcdir                 srcprefix     dstprefix
-pc      a28f6f7     ../end4-pC             .             dots/.config/quickshell/custard/
+pc      e6642b4     ../end4-pC             .             dots/.config/quickshell/custard/
 ii      21733c3c    ../dots-hyprland       dots/         dots/
 ii      21733c3c    ../dots-hyprland       dots-extra/   dots-extra/
 imi     38acf22e2   ../immaterial-impulse  -             -
