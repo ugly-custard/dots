@@ -74,5 +74,10 @@ Scope {
         }
     }
     PanelLoader { component: NiriBackdrop {} }
-    PanelLoader { component: ScreenFrame {} }
+    // Its four edge windows also carry the dock and bar auto-hide hover strips.
+    PanelLoader {
+        extraCondition: Config.options.bar.showFrame || Config.options.bar.autoHide.enable
+            || (Config.options.dock.enable && Config.options.dock.hoverToReveal)
+        component: ScreenFrame {}
+    }
 }

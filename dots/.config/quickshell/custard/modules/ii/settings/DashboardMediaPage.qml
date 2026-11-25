@@ -31,7 +31,7 @@ Item {
     Process {
         id: cavaProc
         running: root.visible && root.media.playing
-        command: ["cava", "-p", `${FileUtils.trimFileProtocol(Directories.scriptPath)}/cava/raw_output_config.txt`]
+        command: ["setpriv", "--pdeathsig", "TERM", "--", "cava", "-p", `${FileUtils.trimFileProtocol(Directories.scriptPath)}/cava/raw_output_config.txt`]
         onRunningChanged: if (!running) root.visualizerPoints = []
         stdout: SplitParser {
             onRead: data => root.visualizerPoints = data.split(";").map(p => parseFloat(p.trim())).filter(p => !isNaN(p))

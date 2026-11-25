@@ -47,7 +47,12 @@ import qs.modules.common
 Singleton {
     id: root
 
-    readonly property bool enabled: Config.options.phone?.contacts?.enabled ?? true
+    // The cards come from a paired KDE Connect phone (in range or not), so
+    // without one, or with the Phone feature off, there is nothing to watch.
+    readonly property bool enabled: (Config.options.phone?.contacts?.enabled ?? true)
+        && (Config.options.sidebar?.phone?.enable ?? true)
+        && PhoneConnect.enableService
+        && PhoneConnect.backend === "kdeconnect" && PhoneConnect.hasPairedDevice
     readonly property bool hideUnnamed: Config.options.phone?.contacts?.hideUnnamed ?? true
     readonly property string sortBy: Config.options.phone?.contacts?.sortBy ?? "first"
     readonly property var favorites: Config.options.phone?.contacts?.favoriteIds ?? []

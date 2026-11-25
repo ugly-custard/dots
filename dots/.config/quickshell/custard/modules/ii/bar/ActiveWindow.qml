@@ -22,6 +22,8 @@ Item {
     property string activeWindowAddress: activeWindow?.HyprlandToplevel?.address ? `0x${activeWindow.HyprlandToplevel.address}` : ""
     property bool focusingThisMonitor: WM.focusedMonitor?.name === monitor?.name
     property var biggestWindow: WM.biggestWindowForWorkspace(WM.activeWorkspaceForMonitor(monitor?.name)?.id ?? 1)
+    // HyprlandData patches titles without notice; the Toplevel's is live.
+    readonly property Toplevel biggestToplevel: ToplevelManager.toplevels.values.find(t => `0x${t.HyprlandToplevel?.address}` === root.biggestWindow?.address) ?? null
 
     property string activeAppClass: {
         if (!root.focusingThisMonitor || !root.activeWindow?.activated)
@@ -88,7 +90,7 @@ Item {
             elide: Text.ElideRight
             text: root.focusingThisMonitor && root.activeWindow?.activated && root.biggestWindow ?
                 root.activeWindow?.title :
-                (root.biggestWindow?.title) ?? `${Translation.tr("Workspace")} ${WM.activeWorkspaceForMonitor(monitor?.name)?.id ?? 1}`
+                (root.biggestToplevel?.title ?? root.biggestWindow?.title) ?? `${Translation.tr("Workspace")} ${WM.activeWorkspaceForMonitor(monitor?.name)?.id ?? 1}`
         }
     }
 }

@@ -29,6 +29,10 @@ Singleton {
 
     readonly property bool pauseOnBattery: Config.options?.background.liveWallpaper.pauseOnBattery ?? false
     readonly property real pauseBelowPercent: Config.options?.background.liveWallpaper.pauseBelowPercent ?? 0
+    // switchwall.sh starts mpvpaper only for these extensions (its is_video);
+    // with a still wallpaper there is no socket to poll.
+    readonly property bool videoWallpaper: /\.(mp4|webm|mkv|avi|mov)$/.test(Config.options?.background.wallpaperPath ?? "")
+    onVideoWallpaperChanged: if (!root.videoWallpaper) root.available = false
 
     function sendCommand(json) {
         if (!root.available) return;
@@ -53,7 +57,6 @@ Singleton {
     // leave the button lying about what is playing.
     Process {
         id: pollProc
-        running: true
         command: ["bash", "-c",
             `for s in ${root.socketPrefix}*.sock; do [ -S "$s" ] || continue; `
             + `printf '%s\\n' '{"command":["get_property","pause"]}' | socat -T1 - UNIX-CONNECT:"$s" 2>/dev/null | head -1; exit 0; done`]
@@ -76,7 +79,8 @@ Singleton {
     }
 
     Timer {
-        running: true
+        running: root.videoWallpaper
+        triggeredOnStart: true
         repeat: true
         interval: 4000
         onTriggered: pollProc.running = true

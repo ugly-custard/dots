@@ -136,6 +136,21 @@ Singleton {
         }, null);
     }
 
+    // A terminal spinner retitles its window ~12 times a second. A full
+    // `hyprctl clients -j` per retitle reassigned windowList and re-ran every
+    // workspace/overview/fullscreen binding behind it: ~6% of a core, idle.
+    // Nothing binds to a title here (live titles come from the Toplevel), so
+    // it is patched in place, unannounced, for whoever reads it next.
+    property string _activeAddress: ""
+
+    function updateTitle(address, title) {
+        const win = root.windowByAddress[`0x${address}`];
+        if (win)
+            win.title = title;
+        else
+            root.updateWindowList();
+    }
+
     Component.onCompleted: {
         if (WM.compositor === "hyprland") {
             getClients.running = true;
@@ -153,6 +168,18 @@ Singleton {
         function onRawEvent(event) {
             const name = event.name;
             if (["openlayer", "closelayer", "screencast", "submap", "activelayout"].includes(name)) return;
+            // Their v2 twins carry the same change and arrive with them.
+            if (name === "windowtitle" || name === "activewindow") return;
+            if (name === "windowtitlev2") {
+                const args = event.parse(2);
+                root.updateTitle(args[0], args[1]);
+                return;
+            }
+            // Hyprland re-sends this for every retitle of the focused window.
+            if (name === "activewindowv2") {
+                if (event.data === root._activeAddress) return;
+                root._activeAddress = event.data;
+            }
 
             if (name.startsWith("workspace") || name.startsWith("createworkspace") || name.startsWith("destroyworkspace") || name.startsWith("moveworkspace") || name === "renameworkspace") {
                 root.queueUpdate(false, true, false, false);

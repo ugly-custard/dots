@@ -42,6 +42,13 @@ ShellRoot {
                 Config.options.hyprland.autostartApps.apps.length > 0) {
                 autostartProc.running = true
             }
+
+            // Gated here, not in onCompleted: before the file loads every
+            // option still reads its default.
+            if (Config.options.sidebar.football.enable)
+                Football.load()
+            if (Config.options.sidebar.media.showLyrics || Config.options.bar.media.showLyrics)
+                LyricsService.restartLyrics()
         }
     }
 
@@ -52,10 +59,8 @@ ShellRoot {
         ConflictKiller.load()
         Cliphist.refresh()
         Wallpapers.load()
-        Football.load()
         Updates.load()
         Idle.load()
-        LyricsService.restartLyrics()
     }
     
     PanelFamilyLoader {

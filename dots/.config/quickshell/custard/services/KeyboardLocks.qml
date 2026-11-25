@@ -26,8 +26,9 @@ Singleton {
         id: ledWatcher
         running: !root.useFallback
         // `read -t` on a self-held pipe instead of `sleep`, which would fork
-        // /usr/bin/sleep every tick.
-        command: ["bash", "-c",
+        // /usr/bin/sleep every tick. setpriv: Quickshell doesn't reap children
+        // when it's killed, so without it each restart orphaned another loop.
+        command: ["setpriv", "--pdeathsig", "TERM", "--", "bash", "-c",
             'shopt -s nullglob; caps=(/sys/class/leds/*::capslock/brightness); ' +
             'num=(/sys/class/leds/*::numlock/brightness); ' +
             '[ ${#caps[@]} -gt 0 ] && [ ${#num[@]} -gt 0 ] || exit 1; ' +

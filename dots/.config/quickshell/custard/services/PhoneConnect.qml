@@ -56,6 +56,7 @@ Singleton {
     // The devices whose peer has asked to pair - what the dialog's pairing
     // cards are drawn from.
     readonly property var pairingRequests: root.devices.filter(d => d.hasPairingRequest === true)
+    readonly property bool hasPairedDevice: root.devices.some(d => d.paired)
 
     // The device the user picked, remembered across sessions
     // (Persistent.states.phone), and the MRU list behind the roster.
@@ -390,6 +391,10 @@ Singleton {
 
     function applyDevices(list: var): void {
         root.devices = root.sortDevices(list);
+        // The stream follows pairing: with nothing paired it would only hold
+        // a busctl open, and the poll still sees a phone that pairs.
+        if (root.monitorWanted()) root.startMonitor();
+        else if (root.monitorState !== "failed") root.stopMonitor();
     }
 
     // Valent exports devices under /ca/andyholmes/Valent/Device/<n>; anything
@@ -405,7 +410,8 @@ Singleton {
     // The match rule is one argv element. It carries quotes the D-Bus match
     // grammar requires, which is exactly why it never goes near a shell.
     function busctlMonitor(matchRule: string): var {
-        return ["busctl", "--user", "--json=short", "monitor", `--match=${matchRule}`];
+        // setpriv: Quickshell doesn't reap children when it's killed.
+        return ["setpriv", "--pdeathsig", "TERM", "--", "busctl", "--user", "--json=short", "monitor", `--match=${matchRule}`];
     }
 
     function refresh(): void {
@@ -493,7 +499,8 @@ Singleton {
     // the model still updating from the poll.
     function monitorWanted(): bool {
         return root.enableService && root.installed
-            && root.monitorState !== "failed" && root.monitorMatchRule(root.backend) !== "";
+            && root.monitorState !== "failed" && root.monitorMatchRule(root.backend) !== ""
+            && root.devices.some(d => d.paired);
     }
 
     function startMonitor(): void {
