@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=custard
+Description=Minimal Material-style boot splash for custard
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/custard
+ScriptFile=/usr/share/plymouth/themes/custard/custard.script

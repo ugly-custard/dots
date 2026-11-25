@@ -1,0 +1,12 @@
+pkgname=custard-quickshell
+pkgver=1
+pkgrel=1
+pkgdesc="custard dotfiles: Quickshell and the Qt modules the shell imports"
+arch=(any)
+license=(GPL-3.0-or-later)
+groups=(custard)
+depends=(
+  # shell; extra/quickshell doesn't pull the QML modules the shell imports
+  quickshell qt6-5compat qt6-multimedia qt6-multimedia-ffmpeg qt6-positioning qt6-imageformats
+  kirigami syntax-highlighting
+)

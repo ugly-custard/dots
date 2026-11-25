@@ -1,0 +1,14 @@
+pkgname=custard-audio
+pkgver=1
+pkgrel=1
+pkgdesc="custard dotfiles: audio and media"
+arch=(any)
+license=(GPL-3.0-or-later)
+groups=(custard)
+depends=(
+  # audio / media; ffplay plays the shell's system sounds
+  pipewire-pulse wireplumber libpulse pavucontrol-qt playerctl cava songrec ffmpeg
+)
+optdepends=(
+  'easyeffects: equalizer presets and the EasyEffects toggle'
+)

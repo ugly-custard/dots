@@ -53,15 +53,56 @@ classify() {
   echo both
 }
 
-cmd_deploy() {
-  [[ -z $(git -C "$REPO" status --porcelain -- dots) ]] || die "dots/ has uncommitted changes; commit or stash first"
-  local p
-  while IFS= read -r p; do
+# Copies tracked paths to $HOME file by file. A file edited live (live-changed or
+# both) is overwritten only when the user says so or with --force, and backed up
+# first; the rest end up in KEPT for the caller.
+KEPT=()
+sync_tracked() {
+  local force=$1 p st ans all='' tty=0 bak
+  shift
+  bak=$STATE/backup/$(date +%Y%m%d-%H%M%S)
+  [[ -t 0 ]] && tty=1
+  KEPT=()
+  while IFS= read -r p <&3; do
     is_seed "$p" && [[ -e $HOME/$p ]] && continue
+    st=$(classify "$p")
+    case $st in
+      same) continue ;;
+      live-changed|both)
+        ans=$all
+        ((force)) && ans=o
+        ((tty)) || ans=${ans:-k}
+        while [[ -z $ans ]]; do
+          read -rp "$p ($st): [k]eep mine / [o]verwrite / [d]iff / [a]ll overwrite / [s]kip all? [k] " ans || ans=k
+          case ${ans,,} in
+            o*) ans=o ;;
+            a*) all=o ans=o ;;
+            s*) all=k ans=k ;;
+            d*) cmd_diff "$p"; ans='' ;;
+            *) ans=k ;;
+          esac
+        done
+        if [[ $ans == k ]]; then KEPT+=("$p"); continue; fi
+        copy_file "$HOME/$p" "$bak/$p"
+        echo "backed up ~/$p -> $bak/$p" ;;
+    esac
     copy_file "$DOTS/$p" "$HOME/$p"
-  done < <(tracked "$@")
-  # Only a full deploy moves the base; a partial one would mislabel the rest.
-  if (($# == 0)); then mkdir -p "$STATE"; git -C "$REPO" rev-parse HEAD > "$STATE/deployed"; fi
+    printf '%-13s %s\n' "$st" "$p"
+  done 3< <(tracked "$@")
+  ((${#KEPT[@]})) || return 0
+  echo "kept your live edits (compare: custard diff <path>, adopt: custard pull <path>):"
+  printf '  ~/%s\n' "${KEPT[@]}"
+}
+
+cmd_deploy() {
+  local force=0
+  if [[ ${1:-} == --force ]]; then force=1; shift; fi
+  [[ -z $(git -C "$REPO" status --porcelain -- dots) ]] || die "dots/ has uncommitted changes; commit or stash first"
+  sync_tracked "$force" "$@"
+  # Only a full deploy moves the base; a partial one would mislabel the rest. A
+  # kept file must also keep its old base, or it would look like a repo change
+  # and the next deploy would overwrite it without asking.
+  if (($# == 0 && ${#KEPT[@]} == 0)); then mkdir -p "$STATE"; git -C "$REPO" rev-parse HEAD > "$STATE/deployed"; fi
 }
 
 cmd_status() {
@@ -74,7 +115,7 @@ cmd_status() {
 }
 
 cmd_diff() {
-  local p st base
+  local p st base tmp
   base=$(deployed_sha)
   while IFS= read -r p; do
     is_seed "$p" && continue
@@ -84,8 +125,11 @@ cmd_diff() {
       missing) echo "missing: ~/$p" ;;
       both)
         echo "=== both changed: $p (live | base | repo)"
-        git merge-file -p --diff3 -L live -L base -L repo \
-          "$HOME/$p" <(git -C "$REPO" show "$base:dots/$p" 2>/dev/null) "$DOTS/$p" || true ;;
+        # merge-file sizes its inputs with stat, so a pipe reads as an empty base.
+        tmp=$(mktemp)
+        git -C "$REPO" show "$base:dots/$p" > "$tmp" 2>/dev/null || true
+        git merge-file -p --diff3 -L live -L base -L repo "$HOME/$p" "$tmp" "$DOTS/$p" || true
+        rm -f "$tmp" ;;
       *) git --no-pager diff --no-index -- "$DOTS/$p" "$HOME/$p" || true ;;
     esac
   done < <(tracked "$@")
@@ -108,6 +152,33 @@ cmd_push() {
   while IFS= read -r p; do copy_file "$DOTS/$p" "$HOME/$p"; done < <(tracked "$@")
 }
 
+# The shell dev loop: deploy only the Quickshell dir, dirty tree allowed, base
+# untouched so status still compares against the last full deploy.
+cmd_qs() {
+  local force=0 d=.config/quickshell/custard base f p extra=()
+  local -A now=()
+  [[ ${1:-} == --force ]] && force=1
+  sync_tracked "$force" "$d"
+  # A file tracked at the base, untracked now and unedited is one the repo
+  # dropped; anything else untracked is the user's (or gitignored cache).
+  base=$(deployed_sha)
+  while IFS= read -r p; do now[$p]=1; done < <(tracked "$d")
+  while IFS= read -r -d '' f; do
+    p=${f#"$HOME/"}
+    [[ -n ${now[$p]:-} ]] && continue
+    if [[ -n $base ]] && git -C "$REPO" cat-file -e "$base:dots/$p" 2>/dev/null \
+        && git -C "$REPO" show "$base:dots/$p" | cmp -s - "$f"; then
+      rm -- "$f"
+      printf '%-13s %s\n' removed "$p"
+    elif ! git -C "$REPO" check-ignore -q "dots/$p"; then
+      extra+=("$p")
+    fi
+  done < <(find "$HOME/$d" ! -type d -print0 2>/dev/null)
+  ((${#extra[@]})) || return 0
+  echo "untracked, left alone:"
+  printf '  ~/%s\n' "${extra[@]}"
+}
+
 # This user's home paths, this machine's hostname, and key/token shapes. Generic
 # examples like /home/user/ in vendored text are fine; editing them only makes ports harder.
 unsafe_re() {
@@ -123,15 +194,86 @@ cmd_check() {
   fi
 }
 
+# Writes a root-owned file only when its content differs, so a re-run is quiet.
+put_root() { [[ $(cat "$1" 2>/dev/null) == "$2" ]] || printf '%s\n' "$2" | sudo tee "$1" >/dev/null; }
+
+cmd_install() {
+  [[ -f /etc/arch-release ]] || die "Arch Linux only"
+  ((EUID)) || die "run as your user, not root"
+  local sddm=0 plymouth=0 qs_only=0 a
+  for a in "$@"; do
+    case $a in --sddm) sddm=1 ;; --plymouth) plymouth=1 ;; --qs-only) qs_only=1 ;; *) die "unknown flag: $a" ;; esac
+  done
+
+  # Asked first so the long build below runs unattended.
+  local thp=/sys/kernel/mm/transparent_hugepage/enabled ans
+  if [[ -t 0 ]] && ! grep -q '\[madvise\]' "$thp"; then
+    read -rp "Set transparent huge pages to madvise? ~100-200 MB less RAM for the shell and browsers; memory-heavy apps that don't request huge pages may run a few % slower. [Y/n] " ans || ans=n
+    if [[ ${ans,,} != n* ]]; then
+      put_root /etc/tmpfiles.d/custard-thp.conf 'w /sys/kernel/mm/transparent_hugepage/enabled - - - - madvise'
+      echo madvise | sudo tee "$thp" >/dev/null
+      echo "THP is madvise. Undo: sudo rm /etc/tmpfiles.d/custard-thp.conf; echo always | sudo tee $thp"
+    fi
+  fi
+
+  local t
+  if ! command -v paru >/dev/null; then
+    sudo pacman -S --needed --noconfirm base-devel git
+    t=$(mktemp -d); git clone --depth=1 https://aur.archlinux.org/paru-bin.git "$t"
+    (cd "$t" && makepkg -si --noconfirm); rm -rf "$t"
+  fi
+  # Built outside the repo so src/, pkg/ and the packages never land in the tree.
+  # One paru call: it orders the custard-* packages by their dependencies.
+  t=$(mktemp -d); cp -r "$REPO"/pkg/custard-*/ "$t"
+  (cd "$t" && paru -Bi --noconfirm ./*/); rm -rf "$t"
+
+  uv venv --allow-existing "$STATE/.venv"
+  VIRTUAL_ENV=$STATE/.venv uv pip install -r "$REPO/pkg/requirements.in"
+
+  # input: ydotool's /dev/uinput and kanata. ddcutil needs no i2c group: it
+  # loads i2c-dev itself and its udev rule grants the seat user access.
+  sudo usermod -aG video,input "$USER"
+  # Phone webcam sink. Both backends take the first virtual video node, so no
+  # video_nr; exclusive_caps=1 is what makes browsers list it as a camera.
+  put_root /etc/modules-load.d/v4l2loopback.conf v4l2loopback
+  put_root /etc/modprobe.d/v4l2loopback.conf 'options v4l2loopback exclusive_caps=1 card_label="Phone Webcam"'
+  sudo modprobe v4l2loopback || echo "custard: v4l2loopback loads after a reboot (new kernel?)" >&2
+  # KDE Connect discovery and transfers; untouched unless a firewall is running.
+  if systemctl -q is-active firewalld; then
+    sudo firewall-cmd -q --permanent --add-service=kdeconnect && sudo firewall-cmd -q --reload
+  elif systemctl -q is-active ufw; then
+    sudo ufw allow 1714:1764/udp >/dev/null && sudo ufw allow 1714:1764/tcp >/dev/null
+  fi
+  systemctl --user enable --now ydotool.service 2>/dev/null || true
+  git -C "$REPO" config core.hooksPath .githooks
+
+  if ((qs_only)); then
+    cmd_qs
+  else
+    cmd_deploy
+    systemctl --user enable kanata.service 2>/dev/null || true
+  fi
+  # A theme failure only costs the greeter or boot splash, not a working desktop.
+  if ((sddm)); then bash "$REPO/dots-extra/sddm/install.sh" || echo "custard: --sddm failed; rerun: custard install --sddm" >&2; fi
+  if ((plymouth)); then bash "$REPO/dots-extra/plymouth/install.sh" || echo "custard: --plymouth failed; rerun: custard install --plymouth" >&2; fi
+  if ((qs_only)); then echo "--qs-only: only the Quickshell config was synced; Hyprland, zsh, kitty and the rest are untouched."; fi
+  echo "done. log out and back in (group changes), then Hyprland starts custard."
+}
+
 cmd_help() {
   cat <<'EOF'
 usage: custard <command> [args]
   check [--staged]   block home paths, hostname, key-shaped strings
-  deploy [path...]   copy dots/ to $HOME (seed files only if absent)
+  install [--qs-only] [--sddm] [--plymouth]
+                     packages, venv, groups, modules, then deploy (--qs-only: qs only)
+  deploy [--force] [path...]
+                     copy dots/ to $HOME; asks before overwriting live edits
+                     (--force: overwrite, backed up under ~/.local/state/custard/backup)
   status [path...]   repo-changed | live-changed | both | missing
   diff [path...]     show those differences
   pull <path...>     live -> repo
   push <path...>     repo -> live
+  qs [--force]       sync only the Quickshell config (same rules, no other files)
 EOF
 }
 
@@ -144,6 +286,8 @@ main() {
     diff)   cmd_diff "$@" ;;
     pull)   cmd_pull "$@" ;;
     push)   cmd_push "$@" ;;
+    qs)     cmd_qs "$@" ;;
+    install) cmd_install "$@" ;;
     help|-h|--help) cmd_help ;;
     *) die "unknown command: $cmd (try: custard help)" ;;
   esac

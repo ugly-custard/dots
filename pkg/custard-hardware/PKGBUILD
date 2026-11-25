@@ -1,0 +1,11 @@
+pkgname=custard-hardware
+pkgver=1
+pkgrel=1
+pkgdesc="custard dotfiles: backlight, power and sensors"
+arch=(any)
+license=(GPL-3.0-or-later)
+groups=(custard)
+depends=(
+  # backlight / power / sensors
+  brightnessctl ddcutil geoclue upower power-profiles-daemon lm_sensors
+)

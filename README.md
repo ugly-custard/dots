@@ -9,6 +9,36 @@ cd ~/repos/dots/custard && ./custard install
 
 Run `./custard help` for deploy/status/diff/pull/push/upstream/port/check.
 
+## Install
+
+`./custard install` is safe to rerun. It:
+
+- asks to set transparent huge pages to `madvise`;
+- installs the `pkg/custard-*` meta-packages with paru, bootstrapping paru first if needed;
+- creates the Python venv in `~/.local/state/custard/.venv`;
+- adds you to `video` and `input`;
+- sets up v4l2loopback for the phone webcam;
+- opens the KDE Connect ports if firewalld or ufw is running;
+- enables ydotool;
+- deploys.
+
+Flags:
+
+- `--qs-only`: run `custard qs` instead of the full deploy, so only the Quickshell config is synced.
+- `--sddm`: install the SDDM login theme ([imi-sddm-theme](https://github.com/XephyLon/imi-sddm-theme)), which follows the wallpaper.
+- `--plymouth`: install the boot splash. You add `quiet splash` to the kernel command line yourself.
+
+When `deploy` or `qs` finds a file you edited live, it asks whether to keep or overwrite it. Without a terminal, it keeps the file.
+
+`--force` overwrites without asking. Either way, every overwritten file is first backed up to `~/.local/state/custard/backup/<time>/`.
+
+To undo the THP setting:
+
+```bash
+sudo rm /etc/tmpfiles.d/custard-thp.conf
+echo always | sudo tee /sys/kernel/mm/transparent_hugepage/enabled
+```
+
 ## Credits
 
 The shell started as a copy of [end4-pC](https://github.com/pctrade/end4-pC) (pctrade),

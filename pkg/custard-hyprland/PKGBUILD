@@ -1,0 +1,12 @@
+pkgname=custard-hyprland
+pkgver=1
+pkgrel=1
+pkgdesc="custard dotfiles: Hyprland and its portals"
+arch=(any)
+license=(GPL-3.0-or-later)
+groups=(custard)
+depends=(
+  # compositor
+  hyprland hyprsunset hypridle hyprlock hyprpicker
+  xdg-desktop-portal-hyprland xdg-desktop-portal-gtk xdg-desktop-portal-kde
+)

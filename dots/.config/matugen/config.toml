@@ -49,11 +49,12 @@ output_path = '~/.local/state/quickshell/user/generated/apps/tmux.conf'
 input_path = '~/.config/matugen/templates/btop/btop.theme'
 output_path = '~/.local/state/quickshell/user/generated/apps/btop.theme'
 
-# SDDM login screen follows the wallpaper. Moves to `custard install --sddm` (Task 11).
+# SDDM login screen follows the wallpaper once `custard install --sddm` put the theme in place.
+# The hook is guarded so a user without the theme only gets a harmless Colors.qml.
 [templates.iisddmtheme]
-input_path = '~/.config/imi-sddm-theme/SddmColors.qml'
+input_path = '~/.config/matugen/templates/sddm/SddmColors.qml'
 output_path = '~/.config/imi-sddm-theme/Colors.qml'
-post_hook = 'python3 ~/.config/imi-sddm-theme/generate_settings.py && sudo ~/.config/imi-sddm-theme/sddm-theme-apply.sh &'
+post_hook = '[ -f ~/.config/imi-sddm-theme/sddm-theme-sync.sh ] && bash ~/.config/imi-sddm-theme/sddm-theme-sync.sh &'
 
 [templates.limusic]
 input_path = '~/.config/matugen/templates/limusic/limusic.css'

@@ -1,0 +1,17 @@
+pkgname=custard-phone
+pkgver=1
+pkgrel=1
+pkgdesc="custard dotfiles: phone mirroring, apps and webcam"
+arch=(any)
+license=(GPL-3.0-or-later)
+groups=(custard)
+depends=(
+  # phone: mirror, apps, QR pairing, webcam sink
+  scrcpy android-tools qrencode v4l2loopback-dkms linux-headers
+)
+optdepends=(
+  'kdeconnect: Phone tab notifications, contacts and sharing (the mirror, apps and webcam run over adb)'
+  'sshfs: browse the phone through KDE Connect'
+  'droidcam: webcam/mic fallback when scrcpy cannot reach the phone'
+  'v4l-utils: DroidCam device lookup and live flip'
+)

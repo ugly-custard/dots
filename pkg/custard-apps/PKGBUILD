@@ -1,0 +1,16 @@
+pkgname=custard-apps
+pkgver=1
+pkgrel=1
+pkgdesc="custard dotfiles: personal apps"
+arch=(any)
+license=(GPL-3.0-or-later)
+groups=(custard)
+depends=(
+  # personal apps
+  zsh starship eza fzf fd bat neovim git git-delta fastfetch kitty lf trash-cli tmux
+  zathura zathura-pdf-mupdf tailscale kanata-bin mpv zen-browser-bin
+)
+optdepends=(
+  'btop: terminal task manager'
+  'kalker-bin: the calc alias'
+)

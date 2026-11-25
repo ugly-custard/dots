@@ -1,0 +1,19 @@
+pkgname=custard-theme
+pkgver=1
+pkgrel=1
+pkgdesc="custard dotfiles: theming and fonts"
+arch=(any)
+license=(GPL-3.0-or-later)
+groups=(custard)
+depends=(
+  # theming / fonts
+  matugen adw-gtk-theme breeze plasma-integration darkly-bin fontconfig bibata-cursor-theme-bin
+  ttf-google-sans-flex-variable ttf-jetbrains-mono-nerd ttf-cascadia-code-nerd otf-space-grotesk
+  ttf-readex-pro ttf-material-symbols-variable-git ttf-twemoji
+)
+optdepends=(
+  'mpvpaper: video wallpapers'
+  'gnome-desktop-4: faster wallpaper thumbnails (falls back to imagemagick)'
+  'upscayl-bin: upscale a wallpaper from its notification'
+  'papirus-icon-theme: the Papirus option in the icon theme picker'
+)

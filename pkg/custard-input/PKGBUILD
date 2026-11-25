@@ -1,0 +1,11 @@
+pkgname=custard-input
+pkgver=1
+pkgrel=1
+pkgdesc="custard dotfiles: clipboard and input"
+arch=(any)
+license=(GPL-3.0-or-later)
+groups=(custard)
+depends=(
+  # clipboard / input
+  wl-clipboard cliphist wtype ydotool
+)

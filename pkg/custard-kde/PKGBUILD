@@ -1,0 +1,11 @@
+pkgname=custard-kde
+pkgver=1
+pkgrel=1
+pkgdesc="custard dotfiles: KDE parts the shell calls"
+arch=(any)
+license=(GPL-3.0-or-later)
+groups=(custard)
+depends=(
+  # KDE bits the shell calls
+  bluedevil gnome-keyring networkmanager plasma-nm dolphin systemsettings kdialog kconfig kcmutils
+)

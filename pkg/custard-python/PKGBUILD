@@ -1,0 +1,13 @@
+pkgname=custard-python
+pkgver=1
+pkgrel=1
+pkgdesc="custard dotfiles: system Python and the shell's venv"
+arch=(any)
+license=(GPL-3.0-or-later)
+groups=(custard)
+depends=(
+  # system python3 scripts: AI chat image payloads, OCI VPS request signing
+  python python-pillow python-cryptography
+  # building the venv (pygobject from source)
+  uv gobject-introspection
+)

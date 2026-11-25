@@ -1,0 +1,14 @@
+pkgname=custard-capture
+pkgver=1
+pkgrel=1
+pkgdesc="custard dotfiles: screenshots, recording and OCR"
+arch=(any)
+license=(GPL-3.0-or-later)
+groups=(custard)
+depends=(
+  # screenshot / record / OCR
+  grim slurp hyprshot swappy tesseract tesseract-data-eng imagemagick gpu-screen-recorder
+)
+optdepends=(
+  'zxing-cpp: read QR codes from screenshots'
+)
