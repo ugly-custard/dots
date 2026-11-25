@@ -230,7 +230,8 @@ Singleton {
 
     Timer {
         id: suggestionTimer
-        interval: 35
+        // Each run is a python3 start plus a history query; upstream's 35 ms fired on nearly every keystroke.
+        interval: 200
         onTriggered: {
             const q = root.query.trim();
             if (Config.options.search.omni.enableBrowserHistory && q.length > 0 && !q.startsWith("/")) {
@@ -269,7 +270,7 @@ Singleton {
 
     Timer {
         id: fileSearchTimer
-        interval: 40
+        interval: 250
         onTriggered: {
             if (Config.options.search.omni.enableFileSearch && root.query.startsWith("/")) {
                 fileSearchProc.search(root.query);
@@ -283,7 +284,8 @@ Singleton {
         function search(q) {
             fileSearchProc.running = false;
             fileSearchProc.targetQuery = q;
-            fileSearchProc.command = ["python3", root.helperScriptPath, "file-search", q];
+            // fd walks $HOME; idle IO/CPU priority keeps a search from stalling the desktop.
+            fileSearchProc.command = ["ionice", "-c3", "nice", "-n", "10", "python3", root.helperScriptPath, "file-search", q];
             fileSearchProc.running = true;
         }
         stdout: SplitParser {
