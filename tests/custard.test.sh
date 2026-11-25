@@ -57,4 +57,35 @@ C push .config/app/c.conf;   expect "push: repo -> live" r2 "$(cat "$HOME/.confi
 rm "$HOME/.config/app/a.conf"
 expect "status: missing" "missing       .config/app/a.conf" "$(C status .config/app/a.conf)"
 
+# --- upstream / port / bump ---
+setup
+U=$T/up; mkdir -p "$U/sub/gone"; echo base > "$U/sub/x.qml"; echo other > "$U/sub/y.qml"; echo w > "$U/sub/w.qml"; echo z > "$U/sub/gone/z.qml"
+u() { git -C "$U" -c user.name=t -c user.email=t@t "$@"; }
+u init -q; u add -A; u commit -qm base
+pin=$(u rev-parse HEAD)
+mkdir -p "$R/dots/shell"; cp "$U/sub/x.qml" "$U/sub/y.qml" "$U/sub/w.qml" "$R/dots/shell/"   # gone/ is not kept here
+echo "up $pin $U sub/ dots/shell/" > "$R/UPSTREAM"; g add -A; g commit -qm vendor
+echo changed > "$U/sub/x.qml"; u commit -qam "fix x"
+echo mine > "$R/dots/shell/y.qml"; g commit -qam "local y"
+echo up2 > "$U/sub/y.qml"; u commit -qam "fix y"
+echo z2 > "$U/sub/gone/z.qml"; u commit -qam "only gone"
+u update-ref refs/remotes/origin/HEAD HEAD
+out=$(CUSTARD_NO_FETCH=1 C upstream up)
+expect "upstream: clean + diverged, unmapped hidden" $'clean fix x\ndiverged fix y' "$(awk '!/^==/{print $1, $3, $4}' <<<"$out")"
+C port up "$(u rev-parse HEAD~2)" >/dev/null 2>&1
+expect "port: applies clean commit" changed "$(cat "$R/dots/shell/x.qml")"
+C port up "$(u rev-parse HEAD)" >/dev/null 2>&1; expect "port: unmapped-only commit refused" 1 $?
+
+u mv sub/x.qml sub/x2.qml; u rm -q sub/w.qml; mkdir -p "$U/sub/new"; echo n > "$U/sub/new/n.qml"; echo z3 > "$U/sub/gone/z.qml"
+u add -A; u commit -qm shuffle
+before=$(g rev-parse HEAD)
+C port up "$(u rev-parse HEAD)" >/dev/null 2>&1
+expect "port: rename, delete, new dir as one commit" $'A\tdots/shell/new/n.qml\nD\tdots/shell/w.qml\nR100\tdots/shell/x.qml\tdots/shell/x2.qml 1' \
+  "$(g diff --name-status -M "$before" HEAD) $(g rev-list --count "$before..HEAD")"
+
+printf '%s\n' '# name sha         src' 'up   a28f6f7     x   a/ b/' 'up   a28f6f7     x   c/ d/' 'upx  a28f6f7     x   -  -' > "$R/UPSTREAM"
+C upstream bump up 21733c3c
+expect "bump: named source only, columns kept" $'# name sha         src\nup   21733c3c    x   a/ b/\nup   21733c3c    x   c/ d/\nupx  a28f6f7     x   -  -' "$(cat "$R/UPSTREAM")"
+C upstream bump nope abc 2>/dev/null; expect "bump: unknown name fails" 1 $?
+
 exit $fail

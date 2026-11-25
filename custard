@@ -260,6 +260,79 @@ cmd_install() {
   echo "done. log out and back in (group changes), then Hyprland starts custard."
 }
 
+# UPSTREAM lines for one source: "name sha srcdir srcprefix dstprefix" ("." = repo root, "-" = pin only).
+upstream_lines() { awk -v n="${1:-}" '!/^#/ && NF == 5 && $4 != "-" && (n == "" || $1 == n)' "$REPO/UPSTREAM"; }
+
+# NUL-separated paths of upstream commit $5 that land here. A path lands when the
+# deepest of its directories that existed at the pin exists here too: a new
+# upstream dir follows its parent, while ii's quickshell/ii/ (not kept) drops out.
+mapped() {
+  local src=$1 pin=$2 sp=$3 dp=$4 f d
+  while IFS= read -r -d '' f; do
+    d=${f#"$sp"}
+    while [[ $d == */* ]]; do
+      d=${d%/*}
+      [[ -d $REPO/$dp$d ]] && break
+      git -C "$src" cat-file -e "$pin:$sp$d" 2>/dev/null && continue 2
+    done
+    printf '%s\0' "$f"
+  done < <(git -C "$src" diff-tree -z --no-commit-id --name-only -r "$5" -- "${sp:-.}")
+}
+
+cmd_upstream() {
+  if [[ ${1:-} == bump ]]; then
+    [[ $# == 3 ]] || die "usage: custard upstream bump <name> <sha>"
+    # Swaps the sha in place, padded to the old width so the columns stay aligned.
+    awk -v n="$2" -v s="$3" 'NF == 5 && $1 == n {
+        match($0, /^[^ \t]+[ \t]+/); p = RLENGTH; r = substr($0, p + 1)
+        match(r, /^[^ \t]+[ \t]+/); w = RLENGTH
+        $0 = substr($0, 1, p) sprintf("%-" (w - 1) "s", s) " " substr(r, w + 1); hit = 1 }
+      1; END { exit !hit }' "$REPO/UPSTREAM" > "$REPO/UPSTREAM.tmp" \
+      || { rm -f "$REPO/UPSTREAM.tmp"; die "no source named $2 in UPSTREAM"; }
+    mv "$REPO/UPSTREAM.tmp" "$REPO/UPSTREAM"
+    return
+  fi
+  local name sha src sp dp head c f mine st hit
+  while read -r name sha src sp dp; do
+    [[ $src == /* ]] || src=$REPO/$src
+    [[ $sp == . ]] && sp=
+    [[ -n ${CUSTARD_NO_FETCH:-} ]] || git -C "$src" fetch -q origin
+    head=$(git -C "$src" rev-parse -q --verify origin/HEAD) || die "no origin/HEAD in $src; run: git -C $src remote set-head origin -a"
+    echo "== $name ${sp:-.} -> $dp since $sha"
+    for c in $(git -C "$src" rev-list --reverse --no-merges "$sha..$head" -- "${sp:-.}"); do
+      st=clean hit=0
+      # Compared with the commit's parent, not the pin, so a file already brought
+      # up to date by an earlier port still counts as clean.
+      while IFS= read -r -d '' f; do
+        hit=1 mine=$REPO/$dp${f#"$sp"}
+        if git -C "$src" cat-file -e "$c^:$f" 2>/dev/null; then
+          git -C "$src" show "$c^:$f" | cmp -s - "$mine" || st=diverged
+        elif [[ -e $mine ]]; then
+          st=diverged
+        fi
+      done < <(mapped "$src" "$sha" "$sp" "$dp" "$c")
+      if ((hit)); then printf '%-8s %s\n' "$st" "$(git -C "$src" log -1 --format='%h %s' "$c")"; fi
+    done
+  done < <(upstream_lines "${1:-}")
+}
+
+cmd_port() {
+  [[ $# == 2 ]] || die "usage: custard port <name> <sha>"
+  local name sha src sp dp f paths applied=0
+  while read -r name sha src sp dp; do
+    [[ $src == /* ]] || src=$REPO/$src
+    [[ $sp == . ]] && sp=
+    paths=()
+    while IFS= read -r -d '' f; do paths+=("$f"); done < <(mapped "$src" "$sha" "$sp" "$dp" "$2")
+    ((${#paths[@]})) || continue
+    # Pathspecs stay relative to the upstream root; --relative only rewrites the patch.
+    git -C "$src" format-patch -1 --stdout ${sp:+--relative="$sp"} "$2" -- "${paths[@]}" \
+      | git -C "$REPO" am -3 --directory="${dp%/}" || die "conflict: resolve, then git am --continue (or --abort)"
+    applied=1
+  done < <(upstream_lines "$1")
+  ((applied)) || die "$2 touches nothing mapped for $1"
+}
+
 cmd_help() {
   cat <<'EOF'
 usage: custard <command> [args]
@@ -274,6 +347,10 @@ usage: custard <command> [args]
   pull <path...>     live -> repo
   push <path...>     repo -> live
   qs [--force]       sync only the Quickshell config (same rules, no other files)
+  upstream [name]    upstream commits since the pin touching our files (clean | diverged)
+  upstream bump <name> <sha>
+                     move a pin after review
+  port <name> <sha>  apply one upstream commit here (git am -3)
 EOF
 }
 
@@ -288,6 +365,8 @@ main() {
     push)   cmd_push "$@" ;;
     qs)     cmd_qs "$@" ;;
     install) cmd_install "$@" ;;
+    upstream) cmd_upstream "$@" ;;
+    port)   cmd_port "$@" ;;
     help|-h|--help) cmd_help ;;
     *) die "unknown command: $cmd (try: custard help)" ;;
   esac
