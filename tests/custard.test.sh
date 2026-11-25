@@ -28,6 +28,8 @@ echo 'e.g., /home/user/Pictures' > "$R/dots/.config/app/leak.conf"; g add -A
 C check --staged >/dev/null 2>&1; expect "check: generic example path passes" 0 $?
 echo 'api_key = "abcdefghijklmnop1234"' > "$R/dots/.config/app/leak.conf"; g add -A
 C check --staged >/dev/null 2>&1; expect "check: staged key blocks" 1 $?
+echo 'token = get_spotify_token(force_refresh=True)' > "$R/dots/.config/app/leak.conf"; g add -A
+C check --staged >/dev/null 2>&1; expect "check: identifier assigned to token passes" 0 $?
 echo '~/.config/x' > "$R/dots/.config/app/leak.conf"; g add -A
 C check --staged >/dev/null; expect "check: tilde path passes" 0 $?
 
@@ -56,6 +58,12 @@ C pull ~/.config/app/b.conf; expect "pull: live -> repo" live "$(cat "$R/dots/.c
 C push .config/app/c.conf;   expect "push: repo -> live" r2 "$(cat "$HOME/.config/app/c.conf")"
 rm "$HOME/.config/app/a.conf"
 expect "status: missing" "missing       .config/app/a.conf" "$(C status .config/app/a.conf)"
+
+# A partial sync leaves the base behind; a live file at a later committed version isn't a user edit.
+setup; C deploy
+echo v2 > "$R/dots/.config/app/a.conf"; g commit -qam v2; C push .config/app/a.conf
+echo v3 > "$R/dots/.config/app/a.conf"; g commit -qam v3
+expect "status: committed live content is repo-changed" "repo-changed  .config/app/a.conf" "$(C status .config/app/a.conf)"
 
 # --- upstream / port / bump ---
 setup

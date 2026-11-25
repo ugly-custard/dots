@@ -349,7 +349,7 @@ Item {
                             extraVisibleCondition: false
                             alternativeVisibleCondition: dragArea.containsMouse && !window.Drag.active
                             // The Toplevel's title is live; windowData's is patched without notice.
-                            text: `${window.toplevel?.title ?? windowData?.title}\n[${windowData?.class}] ${windowData?.xwayland ? "[XWayland] " : ""}`
+                            text: `${window.toplevel?.title ?? window.windowData?.title}\n[${window.windowData?.class}] ${window.windowData?.xwayland ? "[XWayland] " : ""}`
                         }
                     }
                 }
