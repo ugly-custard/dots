@@ -65,6 +65,35 @@ echo v2 > "$R/dots/.config/app/a.conf"; g commit -qam v2; C push .config/app/a.c
 echo v3 > "$R/dots/.config/app/a.conf"; g commit -qam v3
 expect "status: committed live content is repo-changed" "repo-changed  .config/app/a.conf" "$(C status .config/app/a.conf)"
 
+# Before the first deploy there is no base; the index is not one.
+setup; mkdir -p "$HOME/.config/app"; echo mine > "$HOME/.config/app/a.conf"
+expect "diff: no base before first deploy" 1 "$(C diff .config/app/a.conf | grep -c '^<<<<<<< live')"
+
+# --- qs ---
+qsetup() {
+  setup; Q=$R/dots/.config/quickshell/custard L=$HOME/.config/quickshell/custard
+  mkdir -p "$Q"; echo v1 > "$Q/a.qml"; echo v1 > "$Q/b.qml"; echo '*.pyc' > "$Q/.gitignore"
+  g add -A; g commit -qm qs; C deploy >/dev/null
+}
+qsetup
+echo w1 > "$Q/a.qml"; C qs </dev/null >/dev/null
+echo w2 > "$Q/a.qml"; C qs </dev/null >/dev/null
+expect "qs: second uncommitted edit deploys" w2 "$(cat "$L/a.qml")"
+g checkout -q -- "$Q/a.qml"; C qs </dev/null >/dev/null
+expect "qs: reverted uncommitted edit deploys" v1 "$(cat "$L/a.qml")"
+echo w3 > "$Q/a.qml"; C qs </dev/null >/dev/null; echo mine > "$L/a.qml"; echo w4 > "$Q/a.qml"
+expect "qs: live edit after a qs sync is both" "both          .config/quickshell/custard/a.qml" "$(C status "$L/a.qml")"
+C qs </dev/null >/dev/null; expect "qs: live edit after a qs sync is kept" mine "$(cat "$L/a.qml")"
+
+qsetup
+rm "$Q/a.qml"; echo v2 > "$Q/b.qml"; echo n > "$Q/n.qml"; echo junk > "$Q/x.pyc"
+C qs </dev/null >/dev/null 2>&1; expect "qs: file deleted in the worktree doesn't abort" 0 $?
+expect "qs: syncs past it, removes it, deploys new unignored files" "v2 n gone gone" \
+  "$(cat "$L/b.qml") $(cat "$L/n.qml") $(cat "$L/a.qml" 2>/dev/null || echo gone) $(cat "$L/x.pyc" 2>/dev/null || echo gone)"
+expect "qs: new file isn't stale or untracked on rerun" "" "$(C qs </dev/null 2>&1)"
+rm "$Q/n.qml"; C qs </dev/null >/dev/null
+expect "qs: new file removed again from the repo goes" gone "$(cat "$L/n.qml" 2>/dev/null || echo gone)"
+
 # --- upstream / port / bump ---
 setup
 U=$T/up; mkdir -p "$U/sub/gone"; echo base > "$U/sub/x.qml"; echo other > "$U/sub/y.qml"; echo w > "$U/sub/w.qml"; echo z > "$U/sub/gone/z.qml"
@@ -90,6 +119,25 @@ before=$(g rev-parse HEAD)
 C port up "$(u rev-parse HEAD)" >/dev/null 2>&1
 expect "port: rename, delete, new dir as one commit" $'A\tdots/shell/new/n.qml\nD\tdots/shell/w.qml\nR100\tdots/shell/x.qml\tdots/shell/x2.qml 1' \
   "$(g diff --name-status -M "$before" HEAD) $(g rev-list --count "$before..HEAD")"
+
+# "." maps the upstream root onto the repo root.
+U2=$T/up2; mkdir -p "$U2/top"; echo t > "$U2/top/t.qml"
+u2() { git -C "$U2" -c user.name=t -c user.email=t@t "$@"; }
+u2 init -q; u2 add -A; u2 commit -qm base
+mkdir -p "$R/top"; cp "$U2/top/t.qml" "$R/top/"
+echo "rt $(u2 rev-parse HEAD) $U2 . ." >> "$R/UPSTREAM"; g add -A; g commit -qm rt
+echo t2 > "$U2/top/t.qml"; u2 commit -qam "fix t"; u2 update-ref refs/remotes/origin/HEAD HEAD
+expect "upstream: . dst" "clean fix t" "$(CUSTARD_NO_FETCH=1 C upstream rt | awk '!/^==/{print $1, $3, $4}')"
+C port rt "$(u2 rev-parse HEAD)" >/dev/null 2>&1; expect "port: . dst" t2 "$(cat "$R/top/t.qml")"
+
+# A commit touching two mapping lines (ii's dots/ and dots-extra/) is one local commit.
+mkdir -p "$U/extra" "$R/dots-extra/e"; echo e > "$U/extra/e.sh"; u add -A; u commit -qm extra
+cp "$U/extra/e.sh" "$R/dots-extra/e/"; echo "up $pin $U extra/ dots-extra/e/" >> "$R/UPSTREAM"; g add -A; g commit -qm extra
+echo n2 > "$U/sub/new/n.qml"; echo e2 > "$U/extra/e.sh"; u commit -qam "fix both"
+before=$(g rev-parse HEAD)
+C port up "$(u rev-parse HEAD)" >/dev/null 2>&1
+expect "port: two mappings, one commit" "n2 e2 1 fix both" \
+  "$(cat "$R/dots/shell/new/n.qml") $(cat "$R/dots-extra/e/e.sh") $(g rev-list --count "$before..HEAD") $(g log -1 --format=%s)"
 
 printf '%s\n' '# name sha         src' 'up   a28f6f7     x   a/ b/' 'up   a28f6f7     x   c/ d/' 'upx  a28f6f7     x   -  -' > "$R/UPSTREAM"
 C upstream bump up 21733c3c

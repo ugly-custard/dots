@@ -11,12 +11,18 @@ die() { echo "custard: $*" >&2; exit 1; }
 # Normalize ~/x, $HOME/x, dots/x, $REPO/dots/x to a dots-relative path.
 rel() { local a=${1%/}; a=${a#"$HOME/"}; a=${a#"$DOTS/"}; a=${a#dots/}; printf '%s\n' "$a"; }
 
-# Tracked files under dots/ (optionally limited to paths), dots-relative.
+# Tracked files under dots/ (optionally limited to paths), dots-relative, minus
+# any deleted in the worktree. --others adds untracked files that aren't ignored.
 tracked() {
-  local specs=() a
+  local specs=() opts=(--cached) a p
+  [[ ${1:-} == --others ]] && { opts+=(--others --exclude-standard); shift; }
   for a in "$@"; do specs+=("dots/$(rel "$a")"); done
   ((${#specs[@]})) || specs=(dots)
-  git -C "$REPO" ls-files -- "${specs[@]}" | sed 's|^dots/||'
+  while IFS= read -r p; do
+    p=${p#dots/}
+    [[ -e $DOTS/$p ]] || continue
+    printf '%s\n' "$p"
+  done < <(git -C "$REPO" ls-files "${opts[@]}" -- "${specs[@]}")
 }
 
 # Copied only when absent; machine-local after that, never reported.
@@ -41,10 +47,24 @@ deployed_sha() { cat "$STATE/deployed" 2>/dev/null || true; }
 
 copy_file() { install -D -m "$(stat -c %a "$1")" "$1" "$2"; }
 
+# Repo -> live, logged as "<blob> <path>" (last line per path wins) so classify
+# can tell an uncommitted version custard wrote from a user edit.
+deploy_file() {
+  copy_file "$DOTS/$1" "$HOME/$1"
+  [[ -d $STATE ]] || mkdir -p "$STATE"
+  printf '%s %s\n' "$(git hash-object "$HOME/$1")" "$1" >> "$STATE/written"
+}
+
+written() { P=$1 awk '{ h = $1; sub(/^[^ ]+ /, "") } $0 == ENVIRON["P"] { w = h } END { print w }' "$STATE/written" 2>/dev/null || true; }
+
 classify() {
-  local p=$1 live=$HOME/$1 repo=$DOTS/$1 base
+  local p=$1 live=$HOME/$1 repo=$DOTS/$1 base h
   [[ -e $live ]] || { echo missing; return; }
   cmp -s "$repo" "$live" && { echo same; return; }
+  h=$(git hash-object "$live")
+  # Before the base checks: once the repo goes back to the base, a version custard
+  # wrote would otherwise read as a live edit.
+  [[ $h == "$(written "$p")" ]] && { echo repo-changed; return; }
   base=$(deployed_sha)
   if [[ -n $base ]] && git -C "$REPO" cat-file -e "$base:dots/$p" 2>/dev/null; then
     if git -C "$REPO" show "$base:dots/$p" | cmp -s - "$live"; then echo repo-changed; return; fi
@@ -52,7 +72,7 @@ classify() {
   fi
   # `qs` and partial deploys don't move the base, so a live file can be some later
   # committed version. Content that git has is not a user edit and is recoverable.
-  if grep -qF " $(git hash-object "$live") " <(git -C "$REPO" log --format= --raw --no-abbrev -- "dots/$p"); then
+  if grep -qF " $h " <(git -C "$REPO" log --format= --raw --no-abbrev -- "dots/$p"); then
     echo repo-changed; return
   fi
   echo both
@@ -91,9 +111,13 @@ sync_tracked() {
         copy_file "$HOME/$p" "$bak/$p"
         echo "backed up ~/$p -> $bak/$p" ;;
     esac
-    copy_file "$DOTS/$p" "$HOME/$p"
+    deploy_file "$p"
     printf '%-13s %s\n' "$st" "$p"
   done 3< <(tracked "$@")
+  if [[ -f $STATE/written ]]; then
+    tac "$STATE/written" | awk '{ p = $0; sub(/^[^ ]+ /, "", p) } !seen[p]++' | tac > "$STATE/written.new"
+    mv "$STATE/written.new" "$STATE/written"
+  fi
   ((${#KEPT[@]})) || return 0
   echo "kept your live edits (compare: custard diff <path>, adopt: custard pull <path>):"
   printf '  ~/%s\n' "${KEPT[@]}"
@@ -132,7 +156,7 @@ cmd_diff() {
         echo "=== both changed: $p (live | base | repo)"
         # merge-file sizes its inputs with stat, so a pipe reads as an empty base.
         tmp=$(mktemp)
-        git -C "$REPO" show "$base:dots/$p" > "$tmp" 2>/dev/null || true
+        [[ -n $base ]] && git -C "$REPO" show "$base:dots/$p" > "$tmp" 2>/dev/null || true
         git merge-file -p --diff3 -L live -L base -L repo "$HOME/$p" "$tmp" "$DOTS/$p" || true
         rm -f "$tmp" ;;
       *) git --no-pager diff --no-index -- "$DOTS/$p" "$HOME/$p" || true ;;
@@ -154,25 +178,26 @@ cmd_pull() {
 cmd_push() {
   (($#)) || die "usage: custard push <path>..."
   local p
-  while IFS= read -r p; do copy_file "$DOTS/$p" "$HOME/$p"; done < <(tracked "$@")
+  while IFS= read -r p; do deploy_file "$p"; done < <(tracked "$@")
 }
 
-# The shell dev loop: deploy only the Quickshell dir, dirty tree allowed, base
-# untouched so status still compares against the last full deploy.
+# The shell dev loop: deploy only the Quickshell dir, dirty tree and new files
+# allowed, base untouched so status still compares against the last full deploy.
 cmd_qs() {
   local force=0 d=.config/quickshell/custard base f p extra=()
   local -A now=()
   [[ ${1:-} == --force ]] && force=1
-  sync_tracked "$force" "$d"
-  # A file tracked at the base, untracked now and unedited is one the repo
-  # dropped; anything else untracked is the user's (or gitignored cache).
+  sync_tracked "$force" --others "$d"
+  # A file the repo had at the base or custard wrote, gone from the repo now and
+  # unedited, is one the repo dropped; anything else is the user's (or gitignored cache).
   base=$(deployed_sha)
-  while IFS= read -r p; do now[$p]=1; done < <(tracked "$d")
+  while IFS= read -r p; do now[$p]=1; done < <(tracked --others "$d")
   while IFS= read -r -d '' f; do
     p=${f#"$HOME/"}
     [[ -n ${now[$p]:-} ]] && continue
-    if [[ -n $base ]] && git -C "$REPO" cat-file -e "$base:dots/$p" 2>/dev/null \
-        && git -C "$REPO" show "$base:dots/$p" | cmp -s - "$f"; then
+    if [[ $(written "$p") == "$(git hash-object "$f")" ]] \
+        || { [[ -n $base ]] && git -C "$REPO" cat-file -e "$base:dots/$p" 2>/dev/null \
+        && git -C "$REPO" show "$base:dots/$p" | cmp -s - "$f"; }; then
       rm -- "$f"
       printf '%-13s %s\n' removed "$p"
     elif ! git -C "$REPO" check-ignore -q "dots/$p"; then
@@ -302,9 +327,10 @@ cmd_upstream() {
   while read -r name sha src sp dp; do
     [[ $src == /* ]] || src=$REPO/$src
     [[ $sp == . ]] && sp=
+    [[ $dp == . ]] && dp=
     [[ -n ${CUSTARD_NO_FETCH:-} ]] || git -C "$src" fetch -q origin
     head=$(git -C "$src" rev-parse -q --verify origin/HEAD) || die "no origin/HEAD in $src; run: git -C $src remote set-head origin -a"
-    echo "== $name ${sp:-.} -> $dp since $sha"
+    echo "== $name ${sp:-.} -> ${dp:-.} since $sha"
     for c in $(git -C "$src" rev-list --reverse --no-merges "$sha..$head" -- "${sp:-.}"); do
       st=clean hit=0
       # Compared with the commit's parent, not the pin, so a file already brought
@@ -324,19 +350,24 @@ cmd_upstream() {
 
 cmd_port() {
   [[ $# == 2 ]] || die "usage: custard port <name> <sha>"
-  local name sha src sp dp f paths applied=0
+  local name sha src sp dp f paths from='' diff=''
   while read -r name sha src sp dp; do
     [[ $src == /* ]] || src=$REPO/$src
     [[ $sp == . ]] && sp=
+    [[ $dp == . ]] && dp=
     paths=()
     while IFS= read -r -d '' f; do paths+=("$f"); done < <(mapped "$src" "$sha" "$sp" "$dp" "$2")
     ((${#paths[@]})) || continue
-    # Pathspecs stay relative to the upstream root; --relative only rewrites the patch.
-    git -C "$src" format-patch -1 --stdout ${sp:+--relative="$sp"} "$2" -- "${paths[@]}" \
-      | git -C "$REPO" am -3 --directory="${dp%/}" || die "conflict: resolve, then git am --continue (or --abort)"
-    applied=1
+    # The prefixes place each line's files here, so the diffs of all lines (ii's
+    # dots/ and dots-extra/) make one patch and one commit. Pathspecs stay
+    # relative to the upstream root; --relative only rewrites the patch.
+    diff+=$(git -C "$src" diff-tree -p --binary --full-index --root --no-commit-id ${sp:+--relative="$sp"} \
+      --src-prefix="a/$dp" --dst-prefix="b/$dp" "$2" -- "${paths[@]}")$'\n'
+    from=$src
   done < <(upstream_lines "$1")
-  ((applied)) || die "$2 touches nothing mapped for $1"
+  [[ -n $from ]] || die "$2 touches nothing mapped for $1"
+  { git -C "$from" show -s --format=email "$2"; printf -- '---\n%s' "$diff"; } \
+    | git -C "$REPO" am -3 || die "conflict: resolve, then git am --continue (or --abort)"
 }
 
 cmd_help() {
