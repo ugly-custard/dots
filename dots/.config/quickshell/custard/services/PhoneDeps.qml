@@ -6,8 +6,7 @@ import Quickshell.Io
 import QtQuick
 
 /**
- * What the Phone tab's optional tooling looks like on this machine
- * (docs/superpowers/specs/2026-08-27-phone-tab-design.md, W3).
+ * What the Phone tab's optional tooling looks like on this machine.
  *
  * Nothing here is an installer dependency: scrcpy, adb, DroidCam, the
  * v4l2loopback module, pactl, qrencode and the preview players are all

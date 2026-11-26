@@ -7,8 +7,7 @@ import QtQuick
 import qs.modules.common
 
 /**
- * The paired phone's notifications, mirrored off KDE Connect
- * (docs/superpowers/specs/2026-08-27-phone-tab-design.md, W2).
+ * The paired phone's notifications, mirrored off KDE Connect.
  *
  * Reads and writes are `busctl --json=short` argv arrays through a serialized
  * queue built like PhoneConnect's, and there is no monitor here: the four

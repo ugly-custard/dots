@@ -7,8 +7,7 @@ import QtQuick
 import qs.modules.common
 
 /**
- * scrcpy for the Phone tab: the screen mirror and app mode
- * (docs/superpowers/specs/2026-08-27-phone-tab-design.md, W3).
+ * scrcpy for the Phone tab: the screen mirror and app mode.
  *
  * QML holds no scrcpy process handle. One supervisor -
  * scripts/phone/scrcpy_session_manager.py, NDJSON on stdin/stdout - owns

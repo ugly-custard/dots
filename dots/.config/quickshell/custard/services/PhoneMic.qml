@@ -7,8 +7,7 @@ import QtQuick
 import qs.modules.common
 
 /**
- * The phone as a microphone
- * (docs/superpowers/specs/2026-08-27-phone-tab-design.md, W3).
+ * The phone as a microphone.
  *
  * The stream lands on a null sink named DroidCam-Mic, whose `.monitor`
  * source is what applications record from - the routing the sibling fork

@@ -7,7 +7,7 @@ import QtQuick
 import qs.modules.common
 
 /**
- * The phone as a webcam (docs/superpowers/specs/2026-08-27-phone-tab-design.md, W3).
+ * The phone as a webcam.
  *
  * Two backends stream the phone's camera into a v4l2loopback device:
  *   scrcpy (preferred) - `scrcpy --video-source=camera --v4l2-sink=...` over

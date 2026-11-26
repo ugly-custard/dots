@@ -13,8 +13,7 @@ import Quickshell
  * whatever height is left, a footer toolbar, and the secondary features
  * stacked at the bottom.
  *
- * Design: docs/superpowers/specs/2026-08-27-phone-tab-design.md. It
- * replaces the right sidebar's Phone Connect dialog; that toggle's menu
+ * It replaces the right sidebar's Phone Connect dialog; that toggle's menu
  * opens this tab now.
  *
  * ---- The interface this file is one half of -------------------------------

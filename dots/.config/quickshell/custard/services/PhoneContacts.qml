@@ -7,7 +7,7 @@ import QtQuick
 import qs.modules.common
 
 /**
- * The active phone's contacts (docs/superpowers/specs/2026-08-27-phone-tab-design.md, W4).
+ * The active phone's contacts.
  *
  * KDE Connect writes one vCard per contact into
  * ~/.local/share/kpeoplevcard/kdeconnect-<deviceId>/ and answers no "list
