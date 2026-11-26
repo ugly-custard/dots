@@ -282,6 +282,8 @@ cmd_install() {
     cmd_qs
   else
     cmd_deploy
+    # xdg-user-dirs-update points an entry whose directory is missing back at $HOME.
+    grep -oP '^XDG_\w+_DIR="\$HOME/\K[^"]+' "$HOME/.config/user-dirs.dirs" | while read -r d; do mkdir -p "$HOME/$d"; done
     systemctl --user enable kanata.service 2>/dev/null || true
   fi
   # A theme failure only costs the greeter or boot splash, not a working desktop.
