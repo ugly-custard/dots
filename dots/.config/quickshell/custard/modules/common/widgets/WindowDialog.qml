@@ -10,7 +10,7 @@ Rectangle {
 
     property bool show: false
     default property alias data: contentColumn.data
-    property real backgroundHeight: dialogBackground.implicitHeight
+    property real backgroundHeight: contentColumn.implicitHeight + root.contentPadding * 2
     // Equal to the corner radius, so content clears the curve the same way in
     // every dialog, sidebar or standalone.
     property real contentPadding: Appearance.rounding.normal
@@ -33,10 +33,7 @@ Rectangle {
     }
     visible: dialogBackground.implicitHeight > 0
 
-    onShowChanged: {
-        dialogBackgroundHeightAnimation.easing.bezierCurve = (show ? Appearance.animationCurves.emphasizedDecel : Appearance.animationCurves.emphasizedAccel)
-        dialogBackground.implicitHeight = show ? backgroundHeight : 0
-    }
+    onShowChanged: dialogBackgroundHeightAnimation.easing.bezierCurve = (show ? Appearance.animationCurves.emphasizedDecel : Appearance.animationCurves.emphasizedAccel)
 
     radius: Appearance.rounding.screenRounding - Appearance.sizes.hyprlandGapsOut + 1
 
@@ -58,11 +55,15 @@ Rectangle {
         anchors.horizontalCenter: parent.horizontalCenter
         radius: Appearance.rounding.normal
         color: Appearance.m3colors.m3surfaceContainerHigh // Use opaque version of layer3
+        // Reveal the content with the card as it grows instead of drawing it past the edge.
+        clip: true
         
         property real targetY: root.height / 2 - root.backgroundHeight / 2
         y: root.show ? targetY : (targetY - root.backgroundAnimationMovementDistance)
         implicitWidth: root.backgroundWidth
-        implicitHeight: contentColumn.implicitHeight + root.contentPadding * 2
+        // A binding, not an assignment on show: content that lays out or changes
+        // after opening (the Wallhaven filters) would overflow a frozen height.
+        implicitHeight: root.show ? root.backgroundHeight : 0
         Behavior on implicitHeight {
             NumberAnimation {
                 id: dialogBackgroundHeightAnimation
