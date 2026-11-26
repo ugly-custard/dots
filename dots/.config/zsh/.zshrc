@@ -32,7 +32,11 @@ HISTFILE="$HOME/.zsh_history"
 setopt complete_in_word
 bindkey -e
 
-#eval "$(thefuck --alias)"
-eval "$(starship init zsh)"
+# kitty-direct's image escapes break through tmux passthrough and freeze the outer terminal; kitty-icat handles tmux itself
+fastfetch() { if [ -n "$TMUX" ]; then command fastfetch --logo-type kitty-icat "$@"; else command fastfetch "$@"; fi; }
 __fastfetch_once() { fastfetch; add-zsh-hook -d precmd __fastfetch_once; }
 add-zsh-hook precmd __fastfetch_once
+
+#eval "$(thefuck --alias)"
+eval "$(zoxide init zsh)"
+eval "$(starship init zsh)"
