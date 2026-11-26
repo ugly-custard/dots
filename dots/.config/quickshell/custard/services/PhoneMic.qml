@@ -32,10 +32,6 @@ import qs.modules.common
  * so they survive a shell restart and are re-adopted at boot. No streaming
  * Process lives here: every command is a one-shot argv through one
  * serialized queue.
- *
- * Everything between the sync markers is kept byte-for-byte in sync with
- * the logic-only double (tests/imports/testservices/PhoneMic.qml);
- * tests/test_phone_sessions_contract.py enforces it.
  */
 Singleton {
     id: root
@@ -86,7 +82,6 @@ Singleton {
 
     signal errorOccurred(string message)
 
-    // BEGIN phone-mic logic (synced with tests/imports/testservices/PhoneMic.qml)
     function stateFor(available: bool, reachable: bool, connecting: bool, active: bool): string {
         if (!available) return "unavailable";
         if (active) return "active";
@@ -212,9 +207,6 @@ Singleton {
         root.lastError = "";
         root.backend = root.preferredBackend;
         Persistent.states.phone.mic.lastBackend = root.backend;
-        // A loopback left by a previous "hear yourself" would otherwise
-        // stay for the whole session.
-        root.run(["pactl", "unload-module", "module-loopback"], null);
         root.run(["bash", root.setupScript], (text, code) => {
             if (!root.connecting) return;
             const source = (text ?? "").trim().split("\n")[0] ?? "";
@@ -404,7 +396,6 @@ Singleton {
     function cleanupSession(): void {
         root.run(["bash", root.sessionScript, "stop", "audio"], null);
         root.run(["bash", root.sessionScript, "stop", "scrcpy-mic"], null);
-        root.run(["pactl", "unload-module", "module-loopback"], null);
         root.run(["bash", root.teardownScript], null);
         root.pulseSource = "";
         root.sessionPid = 0;
@@ -460,7 +451,6 @@ Singleton {
             root.run(["pactl", "set-default-source", root.previousDefaultSource], null);
         root.previousDefaultSource = "";
     }
-    // END phone-mic logic
 
     // ---- timers ----
 

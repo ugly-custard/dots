@@ -57,6 +57,16 @@ Scope {
         osdTimeout.restart();
     }
 
+    // The first device and layout seen are the shell's starting state, not a switch.
+    property bool sinkKnown: false
+    property bool sourceKnown: false
+    property bool layoutKnown: false
+    Component.onCompleted: {
+        sinkKnown = !!Audio.sink;
+        sourceKnown = !!Audio.source;
+        layoutKnown = HyprlandXkb.currentLayoutName !== "";
+    }
+
     Timer {
         id: osdTimeout
         interval: Config.options.osd.timeout
@@ -113,12 +123,20 @@ Scope {
         }
         function onSinkChanged() {
             if (!Audio.sink) return;
+            if (!root.sinkKnown) {
+                root.sinkKnown = true;
+                return;
+            }
             root.protectionMessage = "";
             root.currentIndicator = "audioOutput";
             root.triggerOsd();
         }
         function onSourceChanged() {
             if (!Audio.source) return;
+            if (!root.sourceKnown) {
+                root.sourceKnown = true;
+                return;
+            }
             root.protectionMessage = "";
             root.currentIndicator = "audioInput";
             root.triggerOsd();
@@ -145,6 +163,10 @@ Scope {
     Connections {
         target: HyprlandXkb
         function onCurrentLayoutNameChanged() {
+            if (!root.layoutKnown) {
+                root.layoutKnown = true;
+                return;
+            }
             // With one layout there is no switch to announce.
             if (HyprlandXkb.layoutCodes.length <= 1) return;
             root.protectionMessage = "";

@@ -16,8 +16,7 @@ import qs.modules.common
  * deviceChangeSettled() is what triggers a refetch, beside a change of the
  * active device and a slow reconcile. A sweep is the device's
  * activeNotifications (a list of PUBLIC ids, not of notifications) and one
- * GetAll per notification leaf - measured shapes, see the fixtures in
- * tests/tst_phone_notifications.qml.
+ * GetAll per notification leaf - measured shapes.
  *
  * Dismiss is the LEAF method, notification.dismiss on
  * <device>/notifications/<publicId>: the device-level sendAction(key,
@@ -31,10 +30,6 @@ import qs.modules.common
  * The list is cached per device in Persistent.states.phone (saved
  * `cacheSaveDelay` after a change) and restored when the active device is
  * known, so the tab is not empty between boot and the first sweep.
- *
- * Everything between the sync markers is kept byte-for-byte in sync with the
- * logic-only double (tests/imports/testservices/PhoneNotifications.qml);
- * tests/test_phone_notifications_contract.py enforces it.
  */
 Singleton {
     id: root
@@ -62,7 +57,6 @@ Singleton {
     readonly property int reconcileInterval: 60000
     readonly property int cacheSaveDelay: 2000
 
-    // BEGIN phone-notifications parser logic (synced with tests/imports/testservices/PhoneNotifications.qml)
     // A public id is spliced into an object path. The daemon mints them as
     // decimal counters ("70"); anything else is refused rather than escaped.
     function validPublicId(id: var): bool {
@@ -230,7 +224,6 @@ Singleton {
         doc[deviceId] = { savedAt: savedAt, notifications: list ?? [] };
         return JSON.stringify(doc);
     }
-    // END phone-notifications parser logic
 
     function applyNotifications(list: var, deviceId: string): void {
         if (deviceId !== root.activeDeviceId) return;

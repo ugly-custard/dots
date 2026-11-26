@@ -39,10 +39,6 @@ import qs.modules.common
  * first, then `adb -s <serial> shell am start` - both argv arrays; a
  * missing adb or no device in the `device` state is refused with
  * lastError rather than spawned into.
- *
- * The functions between the sync markers are kept byte-for-byte in sync
- * with the logic-only double (tests/imports/testservices/PhoneContacts.qml);
- * tests/test_phone_contacts_contract.py enforces it.
  */
 Singleton {
     id: root
@@ -78,7 +74,6 @@ Singleton {
 
     readonly property string monitorScript: `${Directories.scriptPath}/phone/contacts_monitor.py`
 
-    // BEGIN phone-contacts logic (synced with tests/imports/testservices/PhoneContacts.qml)
     // A query in its two spellings: lower-cased text for names, organizations
     // and addresses, and digits-only for numbers - "555 010" is typed the way
     // a number is drawn, and the stored number is "+1 (555) 010-0001".
@@ -183,14 +178,17 @@ Singleton {
         return serials.find(serial => !serial.includes(":")) ?? serials[0] ?? "";
     }
 
-    // RFC 3966 lets a tel: URI carry digits, '+' and the visual separators
-    // unencoded; whitespace is dropped and anything else (a USSD code's '#',
-    // which a URI reads as a fragment marker) is percent-encoded.
+    // RFC 3966 lets a tel: URI carry digits, '+', '-' and '.' unencoded;
+    // whitespace is dropped and everything else is percent-encoded. `adb
+    // shell` re-parses the argv with the phone's sh, so '(', ')' or '*' left
+    // bare is a syntax error or a glob there, and '#' would end the URI.
     function intentUri(scheme: string, number: var): string {
         const dial = String(number ?? "").replace(/\s+/g, "");
         let out = "";
+        // encodeURIComponent leaves !'()* alone, so those are encoded by hand.
         for (const ch of dial)
-            out += /[0-9+\-().*]/.test(ch) ? ch : encodeURIComponent(ch);
+            out += /[0-9+\-.]/.test(ch) ? ch
+                : encodeURIComponent(ch).replace(/[!'()*]/g, c => "%" + c.charCodeAt(0).toString(16).toUpperCase());
         return scheme + ":" + out;
     }
 
@@ -217,17 +215,12 @@ Singleton {
         if (!doc || typeof doc !== "object" || Array.isArray(doc) || typeof doc.event !== "string") return null;
         return doc;
     }
-    // END phone-contacts logic
 
     // ---- favorites ----
 
     function toggleFavorite(uid: string): void {
         if (!uid) return;
-        const store = Config.options.phone?.contacts;
-        if (!store || store.favoriteIds === undefined) {
-            console.warn("[PhoneContacts] phone.contacts.favoriteIds is not declared in Config.qml; a favorite cannot be stored");
-            return;
-        }
+        const store = Config.options.phone.contacts;
         store.favoriteIds = root.toggledFavorites(store.favoriteIds, uid);
     }
 
@@ -379,7 +372,7 @@ Singleton {
 
     Process {
         id: monitorProc
-        // process-lifecycle: restart-safe -- capped exponential backoff; no running binding.
+        // Capped exponential backoff; no running binding.
         environment: ({
             LANG: "C",
             LC_ALL: "C"
@@ -433,7 +426,7 @@ Singleton {
     }
 
     // One-shot presence checks, started here rather than from the feature
-    // that needs them (tests/lint_capability_probe_gating.py).
+    // that needs them.
     Process {
         id: gioProbe
         running: true

@@ -2,6 +2,7 @@
 # One-shot screen recorder on gpu-screen-recorder (GPU encode - NVENC/VAAPI).
 # Replaces the old CPU-encoding implementation with the same interface:
 #   record.sh [--fullscreen] [--sound] [--mic] [--region "X,Y WxH"] [--path DIR]
+#   record.sh --stop   (stop only; never starts a recording)
 # Toggle semantics: if a recording started by this script is running, stop it
 # (SIGINT = gsr finishes and saves the file). Encoder options come from the
 # shell config (screenRecord.*); the ScreenRecord service owns replay mode.
@@ -13,7 +14,8 @@ RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 PIDFILE="$RUNTIME_DIR/custard-screenrecord.pid"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-cfg() { jq -r "$1 // empty" "$CONFIG_FILE" 2>/dev/null; }
+# Not `// empty`: jq's `//` also drops `false`, which showCursor needs.
+cfg() { jq -r "$1 | select(. != null)" "$CONFIG_FILE" 2>/dev/null; }
 
 # Writes the record.* block: the flag and when it started, which the bar's
 # elapsed timer reads so it survives a shell restart mid-recording.
@@ -56,6 +58,17 @@ if [[ -f "$PIDFILE" ]] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
     kill -KILL "$gsr_pid" 2>/dev/null
     exit 0
 fi
+
+# Nothing to stop: the flag outlived its recording (crash, logout, reboot).
+if [[ ${1-} == --stop ]]; then
+    set_recording_state false
+    exit 0
+fi
+
+# A second toggle during this one's setup (jq, hyprctl, slurp) finds no
+# pidfile yet; without the lock it would start a second, unstoppable recorder.
+exec 9>"$RUNTIME_DIR/custard-screenrecord.lock"
+flock -n 9 || exit 0
 rm -f "$PIDFILE"
 
 SOUND=0
@@ -205,11 +218,13 @@ fi
 # for the one that did not. Turned back off after, so the script's own
 # job-control noise does not change anything else about how it runs.
 set -m
-"${ARGS[@]}" &
+"${ARGS[@]}" 9>&- &
 GSR_PID=$!
 set +m
 echo "$GSR_PID" > "$PIDFILE"
 set_recording_state true
+# Logout or a kill would otherwise leave gsr running and the flag set.
+trap 'kill -INT "$GSR_PID" 2>/dev/null' TERM HUP
 notify-send "Recording started" "$(basename "$OUT")" -a 'Recorder' & disown
 
 # A recording that never starts must not sit behind an indicator that says
@@ -241,5 +256,7 @@ fi
 # shell's recording indicator are always cleaned up. The saved-file
 # notification comes from the -sc hook with the real path.
 wait "$GSR_PID"
+# A trapped signal interrupts wait; gsr is still saving.
+while kill -0 "$GSR_PID" 2>/dev/null; do wait "$GSR_PID"; done
 rm -f "$PIDFILE"
 set_recording_state false

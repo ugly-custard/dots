@@ -25,10 +25,6 @@ import qs.modules.common
  * takes Config.options.phone.scrcpy.*, app mode adds --start-app and the
  * virtual display. `targetArgs()` names a wireless target when the user
  * asked for one; the supervisor still prefers a USB serial over it.
- *
- * Everything between the sync markers is kept byte-for-byte in sync with
- * the logic-only double (tests/imports/testservices/PhoneScrcpy.qml);
- * tests/test_phone_sessions_contract.py enforces it.
  */
 Singleton {
     id: root
@@ -78,7 +74,6 @@ Singleton {
         dynamicRoles: true
     }
 
-    // BEGIN phone-scrcpy logic (synced with tests/imports/testservices/PhoneScrcpy.qml)
     // The mirror's flags, from Config.options.phone.scrcpy - the sibling
     // fork's table. `--video-buffer` is scrcpy >= 2's name for the display
     // buffer.
@@ -394,7 +389,6 @@ Singleton {
         Config.options.phone.scrcpy.appMode.favoritePackages =
             root.toggleInList(Config.options.phone.scrcpy.appMode.favoritePackages, packageName);
     }
-    // END phone-scrcpy logic
 
     // ---- the mirror's settle ----
 
@@ -490,7 +484,7 @@ Singleton {
 
     Process {
         id: manager
-        // process-lifecycle: restart-safe -- capped exponential backoff; no running binding.
+        // Capped exponential backoff; no running binding.
         command: ["python3", `${Directories.scriptPath}/phone/scrcpy_session_manager.py`]
         stdinEnabled: true
         onStarted: {

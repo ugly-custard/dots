@@ -119,7 +119,9 @@ def _die_with_parent():
 
 class ScrcpySessionManager:
     def __init__(self):
-        self.lock = threading.Lock()
+        # Reentrant: the signal handler runs stop_all() on the main thread,
+        # which may already hold it.
+        self.lock = threading.RLock()
         # A lock of its own, never `self.lock`: that one is held around the
         # process maps and an emit inside it would tie the two orders
         # together.

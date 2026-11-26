@@ -27,20 +27,28 @@ Singleton {
             console.warn("[ScreenshotEvents] ignoring non-image path:", p);
             return;
         }
-        existenceProbe.probePath = p;
-        existenceProbe.running = true;
+        root.probeQueue.push(p);
+        root.probeNext();
     }
 
-    // `test -e` with the path as an argument (never interpolated).
+    // One probe at a time, queued: a second notify() while one runs would
+    // otherwise overwrite its path and the first screenshot would be lost.
+    property var probeQueue: []
+    function probeNext() {
+        if (existenceProbe.running || root.probeQueue.length === 0) return;
+        existenceProbe.exec(["test", "-f", root.probeQueue[0]]);
+    }
+
+    // `test -f` with the path as an argument (never interpolated).
     Process {
         id: existenceProbe
-        property string probePath: ""
-        command: ["test", "-f", probePath]
         onExited: (exitCode, exitStatus) => {
+            const p = root.probeQueue.shift();
             if (exitCode === 0)
-                root.screenshotTaken(existenceProbe.probePath);
+                root.screenshotTaken(p);
             else
-                console.warn("[ScreenshotEvents] ignoring missing file:", existenceProbe.probePath);
+                console.warn("[ScreenshotEvents] ignoring missing file:", p);
+            root.probeNext();
         }
     }
 

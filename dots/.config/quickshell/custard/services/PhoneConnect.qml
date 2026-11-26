@@ -34,11 +34,6 @@ import qs.modules.common
  * Device ids and object paths get spliced into D-Bus object paths, so both
  * are validated first (validDeviceId / validValentObjectPath); anything that
  * fails the check is dropped rather than escaped.
- *
- * The parser/normalization functions between the sync markers are kept
- * byte-for-byte in sync with the logic-only test double
- * (tests/imports/testservices/PhoneConnect.qml);
- * tests/test_phone_connect_contract.py enforces it.
  */
 Singleton {
     id: root
@@ -86,7 +81,6 @@ Singleton {
     // needs to hear it, since the model is what everything else reads.
     signal deviceChangeSettled()
 
-    // BEGIN phone-connect parser logic (synced with tests/imports/testservices/PhoneConnect.qml)
     // Parses one `busctl --json=short` reply. Returns the payload ("data")
     // array, or null when the text is not a busctl JSON document (empty
     // output, "Call failed: ..." error text, malformed JSON).
@@ -382,7 +376,6 @@ Singleton {
         if (notified && (charge >= 25 || charging)) return { notice: "recovered", notified: false };
         return { notice: "", notified: notified };
     }
-    // END phone-connect parser logic
 
     function applyBackend(newBackend: string): void {
         root.backend = newBackend;
@@ -548,7 +541,7 @@ Singleton {
 
     Process {
         id: monitorProc
-        // process-lifecycle: restart-safe -- capped exponential backoff; no running binding.
+        // Capped exponential backoff; no running binding.
         environment: ({
             LANG: "C",
             LC_ALL: "C"

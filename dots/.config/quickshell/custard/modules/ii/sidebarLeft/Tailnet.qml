@@ -363,7 +363,7 @@ fi`
                             label: modelData.name
                             online: modelData.online
                             selected: modelData.name === root.currentExitNode
-                            onClicked: root.setExitNode(modelData.name)
+                            onClicked: root.setExitNode(modelData.ip)
                         }
                     }
                 }

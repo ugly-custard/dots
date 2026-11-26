@@ -131,9 +131,16 @@ def search_browser_history(query: str, limit: int = 6) -> list[dict]:
 
     for db_path in db_paths:
         try:
-            uri = f"file:{db_path}?immutable=1"
-            conn = sqlite3.connect(uri, uri=True, timeout=2)
+            # The browser keeps places.sqlite in exclusive-lock WAL mode, so a
+            # normal reader gets "database is locked", and immutable=1 skips the
+            # -wal, where recent visits live. unix-none takes no locks; exclusive
+            # mode keeps our wal-index in memory (no -shm); mode=ro writes nothing.
+            # ponytail: lock-free, so a checkpoint mid-query can fail the read; the
+            # except below skips that profile for this keystroke.
+            uri = f"file:{db_path}?mode=ro&vfs=unix-none"
+            conn = sqlite3.connect(uri, uri=True)
             try:
+                conn.execute("PRAGMA locking_mode=EXCLUSIVE")
                 cur = conn.cursor()
                 cur.execute(
                     """
@@ -428,6 +435,7 @@ def search_files(raw_query: str) -> list[dict]:
                     "--color",
                     "never",
                     "-i",
+                    "--",
                     stripped,
                     HOME,
                 ],

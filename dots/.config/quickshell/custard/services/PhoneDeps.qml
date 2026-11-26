@@ -11,9 +11,8 @@ import QtQuick
  *
  * Nothing here is an installer dependency: scrcpy, adb, DroidCam, the
  * v4l2loopback module, pactl, qrencode and the preview players are all
- * probed with a constant `command -v` at construction
- * (tests/lint_capability_probe_gating.py is why every probe starts itself),
- * and `missingFor(feature)` turns the flags into the install guide's rows -
+ * probed with a constant `command -v` at construction, and
+ * `missingFor(feature)` turns the flags into the install guide's rows -
  * one per missing dependency, with the sibling fork's per-distro commands
  * verbatim. `recheck()` re-runs every probe, which is what the guide's
  * Re-check button and a finished install script call.
@@ -29,11 +28,6 @@ import QtQuick
  * `adb connect`, both constant argv - because every other adb fact the tab
  * has is already answered here. Finding the ports and QR pairing are
  * PhoneAdb's.
- *
- * The dependency table and the feature -> dependency mapping between the
- * sync markers are kept byte-for-byte in sync with the logic-only double
- * (tests/imports/testservices/PhoneDeps.qml);
- * tests/test_phone_sessions_contract.py enforces it.
  */
 Singleton {
     id: root
@@ -109,7 +103,6 @@ Singleton {
     // LAN, so this is the round trip plus a lot of slack.
     readonly property int adbActionTimeoutMs: 30000
 
-    // BEGIN phone-deps logic (synced with tests/imports/testservices/PhoneDeps.qml)
     // `scrcpy --version` prints "scrcpy 4.1 <url>" on its first line.
     function parseScrcpyVersion(line: string): var {
         const match = /^scrcpy\s+v?(\d+)\.(\d+)(?:\.(\d+))?/.exec((line ?? "").trim());
@@ -427,7 +420,6 @@ Singleton {
     function connectInputReady(address: string): bool {
         return root.splitAddress(address) !== null;
     }
-    // END phone-deps logic
 
     function flags(): var {
         return {
@@ -675,8 +667,8 @@ Singleton {
     // `adb --version` prints the client's banner and starts no server -
     // measured, it answers instantly on a machine with no adb server running.
     // Started by the presence probe's own exit rather than from anything a
-    // feature does, which is the capability-probe gating rule
-    // (tests/lint_capability_probe_gating.py) followed one hop along.
+    // feature does, which is the capability-probe gating rule followed one
+    // hop along.
     Process {
         id: adbRunProbe
         command: ["adb", "--version"]

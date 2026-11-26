@@ -35,10 +35,6 @@ import qs.modules.common
  * the shell because a webcam other applications are using has to, while a
  * preview is a view of that stream and its lifetime is the session's. See
  * the `previewProc` block for what "owned" buys and what it costs.
- *
- * Everything between the sync markers is kept byte-for-byte in sync with
- * the logic-only double (tests/imports/testservices/PhoneCamera.qml);
- * tests/test_phone_sessions_contract.py enforces it.
  */
 Singleton {
     id: root
@@ -77,7 +73,6 @@ Singleton {
 
     signal errorOccurred(string message)
 
-    // BEGIN phone-camera logic (synced with tests/imports/testservices/PhoneCamera.qml)
     function stateFor(available: bool, reachable: bool, connecting: bool, active: bool): string {
         if (!available) return "unavailable";
         if (active) return "active";
@@ -236,6 +231,8 @@ Singleton {
             return;
         }
         root.run(["adb", "get-state"], (text, code) => {
+            // A stop() during this call already ran its session stop; launching now would leave an unowned stream.
+            if (!root.connecting) return;
             const plan = root.connectionPlan(conf, code === 0 ? text : "",
                 PhoneConnect.activeDevice?.reachableAddresses ?? []);
             if (plan.error) {
@@ -416,7 +413,6 @@ Singleton {
     // pidfile dead, a connect that timed out, and the device disappearing,
     // which reaches it through onActiveDeviceIdChanged's own stop().
     onActiveChanged: if (!root.active) root.closePreview();
-    // END phone-camera logic
 
     // ---- the preview player ----
     //
@@ -437,16 +433,16 @@ Singleton {
     // What it costs: the player does not outlive a shell restart the way the
     // stream deliberately does. A preview is one click to reopen; an
     // unstoppable one is the bug being fixed.
-    function startPreview(argv: var): void { previewProc.exec(argv); }
+    // Quickshell kills the player only on a clean exit; setpriv execs it, so running = false still reaches it.
+    function startPreview(argv: var): void { previewProc.exec(["setpriv", "--pdeathsig", "TERM", "--"].concat(argv)); }
     function stopPreview(): void { previewProc.running = false; }
 
     Process {
         id: previewProc
-        // process-lifecycle: restart-safe -- no `running:` binding and no
-        // respawn of any kind. The player starts only from a click through
-        // openPreview() and stops only through closePreview(), so a player
-        // that exits instantly (a node it refuses, a missing codec) cannot
-        // become a respawn loop.
+        // No `running:` binding and no respawn of any kind. The player starts
+        // only from a click through openPreview() and stops only through
+        // closePreview(), so a player that exits instantly (a node it
+        // refuses, a missing codec) cannot become a respawn loop.
     }
 
     // ---- timers ----

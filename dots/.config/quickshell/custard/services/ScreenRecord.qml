@@ -44,8 +44,8 @@ Singleton {
     }
 
     function stopRecord() {
-        // record.sh toggles: with a live pidfile it just stops the recording.
-        if (root.recording) Quickshell.execDetached([Directories.recordScriptPath])
+        // --stop, not the bare toggle: a flag left stale by a crash or reboot would turn the toggle into a new recording.
+        if (root.recording) Quickshell.execDetached([Directories.recordScriptPath, "--stop"])
     }
 
     function togglePauseRecord() {
@@ -93,7 +93,8 @@ Singleton {
 
     function replayArgs() {
         const o = root.opts
-        let args = ["gpu-screen-recorder",
+        // Quickshell doesn't reap children when it's killed; setpriv execs gsr, so signal(10) still reaches it.
+        let args = ["setpriv", "--pdeathsig", "TERM", "--", "gpu-screen-recorder",
             "-w", o.replay.monitor || "screen",
             "-r", `${Math.max(2, o.replay.duration)}`,
             "-replay-storage", o.replay.storage,
@@ -122,10 +123,21 @@ Singleton {
         if (replayProc.running) replayProc.signal(10) // SIGUSR1: dump the buffer
     }
 
+    // hdrCodecFor() needs the monitor list, which can still be empty when Config is ready.
+    readonly property bool replayWanted: Config.ready && (root.opts.replay.enable ?? false)
+        && HyprlandData.monitors.length > 0
+
     Process {
         id: replayProc
-        running: Config.ready && (root.opts.replay.enable ?? false)
+        property bool restarting: false
+        running: root.replayWanted
         command: root.replayArgs()
+        // A running Process keeps its old argv; restart so a settings change applies now.
+        onCommandChanged: if (running) {
+            restarting = true
+            running = false
+            running = Qt.binding(() => root.replayWanted)
+        }
         stderr: SplitParser {
             onRead: line => {
                 if (line.includes("Error") || line.includes("error:"))
@@ -136,7 +148,9 @@ Singleton {
             // One-shot on purpose (no respawn loop): a persistent failure -
             // missing binary, bad monitor - would otherwise spin. Flipping
             // the config toggle re-evaluates `running` and tries again.
-            if (root.opts.replay.enable && exitCode !== 0) {
+            const requested = restarting || !root.replayWanted
+            restarting = false
+            if (!requested && exitCode !== 0) {
                 console.warn("[ScreenRecord] replay daemon exited:", exitCode)
                 Quickshell.execDetached(["notify-send", "Instant replay stopped",
                     `gpu-screen-recorder exited (${exitCode}). Toggle replay to retry.`,

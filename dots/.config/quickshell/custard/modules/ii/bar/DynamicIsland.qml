@@ -370,7 +370,7 @@ Item {
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: Quickshell.execDetached([Directories.recordScriptPath])
+                        onClicked: ScreenRecord.stopRecord()
                     }
                 }
 

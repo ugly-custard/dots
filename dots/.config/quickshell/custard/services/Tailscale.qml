@@ -18,9 +18,9 @@ import qs.modules.common
  * (if any) is currently in use. Selecting one runs `tailscale set
  * --exit-node=…`; toggling runs `tailscale up` / `tailscale down`. On
  * machines where the user is not the Tailscale operator the plain command is
- * denied, so a failed command is retried once through `pkexec` (a polkit
- * prompt). Running `sudo tailscale set --operator=$USER` once makes it
- * seamless.
+ * denied ("Access denied"), and only that failure is retried once through
+ * `pkexec` (a polkit prompt). Running `sudo tailscale set --operator=$USER`
+ * once makes it seamless.
  *
  * Every invocation is built as an argv array; values are never spliced into
  * a shell string. Taildrop (file transfer) lives in Taildrop.qml.
@@ -186,8 +186,10 @@ Singleton {
         statusProc.running = true
     }
 
+    // Logged out, `up` prints a login URL and waits for it; the timeout keeps an
+    // unused login from holding cmdProc, and so every later command, for ever.
     function toggle(): void {
-        root.runCommand(["tailscale", root.running ? "down" : "up"])
+        root.runCommand(root.running ? ["tailscale", "down"] : ["tailscale", "up", "--timeout=120s"])
     }
 
     function setExitNode(ip: string): void {
@@ -203,6 +205,8 @@ Singleton {
         if (cmdProc.running) return
         root.pendingCommand = argv
         root.triedPkexec = false
+        root.cmdErrText = ""
+        root.loginUrlNext = false
         cmdProc.exec(argv)
     }
 
@@ -212,6 +216,8 @@ Singleton {
 
     property var pendingCommand: []
     property bool triedPkexec: false
+    property string cmdErrText: ""
+    property bool loginUrlNext: false
 
     Process {
         id: cmdProc
@@ -219,17 +225,27 @@ Singleton {
             LANG: "C",
             LC_ALL: "C"
         })
-        stderr: StdioCollector {
-            id: cmdErr
+        stderr: SplitParser {
+            onRead: line => {
+                root.cmdErrText += line + "\n"
+                // The URL is the only way to finish a login, and stderr is otherwise unseen until exit.
+                if (line.includes("To authenticate, visit:")) {
+                    root.loginUrlNext = true
+                } else if (root.loginUrlNext && line.trim().startsWith("https://")) {
+                    root.loginUrlNext = false
+                    Qt.openUrlExternally(line.trim())
+                }
+            }
         }
         onExited: (exitCode, exitStatus) => {
-            if (exitCode !== 0 && !root.triedPkexec) {
+            if (exitCode !== 0 && !root.triedPkexec && /access denied/i.test(root.cmdErrText)) {
                 root.triedPkexec = true
+                root.cmdErrText = ""
                 cmdProc.exec(["pkexec", ...root.pendingCommand])
                 return
             }
             if (exitCode !== 0)
-                root.notify(Translation.tr("Tailscale"), cmdErr.text.trim() || Translation.tr("Tailscale command failed"))
+                root.notify(Translation.tr("Tailscale"), root.cmdErrText.trim() || Translation.tr("Tailscale command failed"))
             root.refresh()
         }
     }
