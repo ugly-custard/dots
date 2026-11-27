@@ -51,17 +51,19 @@ Singleton {
         }
     }
 
-    function hasActive(element) {
-        return element?.activeFocus || Array.from(
-            element?.children ?? []
-        ).some(
-            (child) => hasActive(child)
-        );
+    // Whether anything inside `item` has active focus. Walking up from the window's
+    // focus item instead of down the tree: a downward walk inside the binding below
+    // made it depend on every item's children, so opening settings re-walked the
+    // whole tree per created item (~100 s frozen).
+    function hasFocusIn(item) {
+        for (let f = item?.Window.activeFocusItem; f; f = f.parent)
+            if (f === item) return true;
+        return false;
     }
 
     HyprlandFocusGrab {
         id: grab
-        windows: root.dismissable.every(w => !w?.focusable) || root.dismissable.some(w => root.hasActive(w?.contentItem)) ? [...root.dismissable, ...root.persistent] : [...root.dismissable]
+        windows: root.dismissable.every(w => !w?.focusable) || root.dismissable.some(w => root.hasFocusIn(w?.contentItem)) ? [...root.dismissable, ...root.persistent] : [...root.dismissable]
         active: WM.compositor === "hyprland" && root.dismissable.length > 0
         onCleared: () => {
             root.dismiss();
