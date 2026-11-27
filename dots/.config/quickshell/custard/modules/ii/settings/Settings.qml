@@ -160,8 +160,7 @@ Scope {
                 }
             }
 
-            // SettingsContent builds every page as soon as it exists (~230 MB
-            // measured), so wait for the first open; it then stays loaded.
+            // Built on first open, then kept so reopening doesn't rebuild it.
             Loader {
                 id: settingsLoader
                 anchors.fill: parent

@@ -58,16 +58,18 @@ Item {
     
     property var pages: SettingsPages.pages
 
-    Component.onCompleted: {
-        Config.readWriteDelay = 0
-        Qt.callLater(() => {
-            for (let i = 0; i < root.pages.length; i++) {
-                let loader = pagesRepeater.itemAt(i)
-                if (loader) loader.active = true
-            }
-            if (profileLoader) profileLoader.active = true
-        })
+    // Once the open page is up, the rest are built one after another in the
+    // background, so switching tabs doesn't wait for a build.
+    property int warmIndex: -1
+    function warmNext() {
+        while (root.warmIndex < root.pages.length - 1) {
+            root.warmIndex++;
+            if (pagesRepeater.itemAt(root.warmIndex)?.status !== Loader.Ready)
+                return; // Its onLoaded continues the chain
+        }
     }
+
+    Component.onCompleted: Config.readWriteDelay = 0
 
     ColumnLayout {
         anchors {
@@ -239,7 +241,10 @@ Item {
                             required property var index
                             source: modelData.component
 
-                            active: Config.ready && (root.currentPage === index || item !== null)
+                            // Built off the UI thread: building every page synchronously on
+                            // open froze the shell for ~2 s.
+                            active: Config.ready && (root.currentPage === index || index <= root.warmIndex || item !== null)
+                            asynchronous: true
 
                             anchors.fill: parent
 
@@ -253,6 +258,7 @@ Item {
                                 if (root.currentPage === index) {
                                     GlobalStates.currentPageInstance = item;
                                 }
+                                Qt.callLater(root.warmNext);
                             }
 
                             onIsActiveChanged: {
@@ -274,7 +280,9 @@ Item {
 
                     Loader {
                         id: profileLoader
-                        active: false
+                        active: root.showingProfile || item !== null
+                        asynchronous: true
+                        onLoaded: if (isActive) GlobalStates.currentPageInstance = item
                         anchors.fill: parent
                         source: Qt.resolvedUrl("pages/Profile.qml")
 
