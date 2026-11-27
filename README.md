@@ -2,8 +2,11 @@
 
 Personal Hyprland + Quickshell dotfiles. Arch Linux only.
 
+My nvim configuration can be found at [ugly-custard/nvim](https://github.com/ugly-custard/nvim) and my wallpapers at [ugly-custard/walls](https://github.com/ugly-custard/walls).
+The previous dotfiles live on the [`old`](https://github.com/ugly-custard/dots/tree/old) branch.
+
 ```bash
-git clone https://github.com/ugly-custard/custard ~/repos/dots/custard
+git clone https://github.com/ugly-custard/dots ~/repos/dots/custard
 cd ~/repos/dots/custard && ./custard install
 ```
 
