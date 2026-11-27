@@ -14,7 +14,7 @@ Run `./custard help` for deploy/status/diff/pull/push/upstream/port/check.
 `./custard install` is safe to rerun. It:
 
 - asks to set transparent huge pages to `madvise`;
-- installs the `pkg/custard-*` meta-packages with paru, bootstrapping paru first if needed;
+- builds `pkg/microtex` (the AI chat's LaTeX renderer; skipped once installed) and installs the `pkg/custard-*` meta-packages with paru, bootstrapping paru first if needed;
 - creates the Python venv in `~/.local/state/custard/.venv`;
 - adds you to `video` and `input`;
 - sets up v4l2loopback for the phone webcam;

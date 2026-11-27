@@ -1,6 +1,6 @@
 pkgname=custard-capture
 pkgver=1
-pkgrel=1
+pkgrel=2
 pkgdesc="custard dotfiles: screenshots, recording and OCR"
 arch=(any)
 license=(GPL-3.0-or-later)

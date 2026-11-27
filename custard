@@ -254,9 +254,12 @@ cmd_install() {
     (cd "$t" && makepkg -si --noconfirm); rm -rf "$t"
   fi
   # Built outside the repo so src/, pkg/ and the packages never land in the tree.
-  # One paru call: it orders the custard-* packages by their dependencies.
+  # No --noconfirm: its "remove conflicting package?" prompt defaults to no and
+  # would abort the swap from the ii/imi builds. MicroTeX takes minutes to
+  # compile, so it is skipped once installed; paru orders the rest by dependency.
   t=$(mktemp -d); cp -r "$REPO"/pkg/custard-*/ "$t"
-  (cd "$t" && paru -Bi --noconfirm ./*/); rm -rf "$t"
+  pacman -Q microtex &>/dev/null || cp -r "$REPO/pkg/microtex/" "$t"
+  (cd "$t" && paru -Bi ./*/); rm -rf "$t"
 
   uv venv --allow-existing "$STATE/.venv"
   VIRTUAL_ENV=$STATE/.venv uv pip install -r "$REPO/pkg/requirements.in"

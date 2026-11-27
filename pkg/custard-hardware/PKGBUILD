@@ -1,6 +1,6 @@
 pkgname=custard-hardware
 pkgver=1
-pkgrel=1
+pkgrel=2
 pkgdesc="custard dotfiles: backlight, power and sensors"
 arch=(any)
 license=(GPL-3.0-or-later)

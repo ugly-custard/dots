@@ -1,6 +1,6 @@
 pkgname=custard-kde
 pkgver=1
-pkgrel=1
+pkgrel=2
 pkgdesc="custard dotfiles: KDE parts the shell calls"
 arch=(any)
 license=(GPL-3.0-or-later)

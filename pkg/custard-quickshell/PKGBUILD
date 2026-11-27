@@ -1,6 +1,6 @@
 pkgname=custard-quickshell
 pkgver=1
-pkgrel=1
+pkgrel=2
 pkgdesc="custard dotfiles: Quickshell and the Qt modules the shell imports"
 arch=(any)
 license=(GPL-3.0-or-later)
