@@ -1,11 +1,32 @@
-# Centered capsule tab bar, blending the styles of two kitty discussion 4447
-# configs: NotTete's central bar with auto-rescaling (capsule cells) and
-# MostFrabjous's icon-rewritten titles with status cells.
-# Unlike those, each tab is drawn at its real position, so kitty records
-# correct click extents and mouse tab selection still works.
+"""Centered capsule tab bar for kitty (`tab_bar_style custom`).
+
+Each tab is a pill: `[number] [icon] [title]`, home/trash/ssh-aware. A
+left-side cluster shows the active window's cwd (breadcrumb-compressed) and
+git branch; a right-side cluster shows the session name, an ssh indicator
+(`user@host`, username resolved from ssh_config when not typed explicitly),
+and a clock. The whole bar re-centers and the cells drop detail — then drop
+entirely, outermost first — as the terminal narrows.
+
+Blends the styles of two kitty discussion #4447 configs: NotTete's
+auto-rescaling central bar and MostFrabjous's icon-rewritten/status-cell
+bar. Unlike those, each tab is drawn at its own real position (not
+pre-rendered then blitted), so kitty's own click-extent tracking and mouse
+tab-selection keep working.
+
+Requires a Nerd Font (for the glyphs in ICONS/CAP_L/CAP_R/SEP) and a theme
+that sets color3..color5 and selection_foreground meaningfully — this reads
+live from kitty's resolved options, so any colorscheme applies automatically.
+
+Install: drop this file at ~/.config/kitty/tab_bar.py and set
+`tab_bar_style custom` in kitty.conf, then reload kitty.
+
+Test: `PYTHONPATH=/usr/lib/kitty python3 test_tab_bar.py` (adjust the path
+to kitty's own Python package root for your install).
+"""
 
 import os
 import subprocess
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -22,6 +43,22 @@ FG = as_rgb(color_as_int(opts.foreground))             # capsule text
 C_INACTIVE = as_rgb(color_as_int(opts.color3))         # inactive accent
 C_ACTIVE = as_rgb(color_as_int(opts.color5))           # active accent
 C_EXTRA = as_rgb(color_as_int(opts.color4))            # cwd/clock/session/git
+
+
+def _blend(fg: int, bg: int, t: float) -> int:
+    """Blend two as_rgb-packed colors; t=0 -> fg, t=1 -> bg. A literal RGB mix,
+    not a terminal SGR attribute: 'faint' text conflicts with 'bold' (some
+    terminals render the combination as garbled/blurred glyphs — that's what
+    happened trying to dim the tab number), so fade the color itself instead."""
+    a, b = fg >> 8, bg >> 8
+    out = 0
+    for shift in (16, 8, 0):
+        v1, v2 = (a >> shift) & 0xFF, (b >> shift) & 0xFF
+        out |= int(v1 + (v2 - v1) * t) << shift
+    return as_rgb(out)
+
+
+C_INACTIVE_DIM = _blend(C_INACTIVE, BG, 0.55)  # unfocused tab accent, faded toward the capsule bg
 
 CAP_L, CAP_R, SEP = '', '', ''
 ICONS = {
@@ -44,11 +81,13 @@ class Cell:
     text_fn(max_size, tab) returns None to skip the cell, '' for a chip-only
     cell, or the text to draw."""
 
-    def __init__(self, icon: str, text_fn, tab: TabBarData | None = None, color: int = C_INACTIVE):
+    def __init__(self, icon: str, text_fn, tab: TabBarData | None = None, color: int = C_INACTIVE,
+                 bold: bool = False):
         self.icon = icon
         self.text_fn = text_fn
         self.tab = tab
         self.color = color
+        self.bold = bold  # focused tab: bold the title text too, not just the number chip
         self.overhead = _w(CAP_L + CAP_R + SEP + icon) + 1  # +1 = space before text
 
     def text(self, max_size: int) -> str | None:
@@ -79,7 +118,9 @@ class Cell:
             c.bg, c.fg = BG, self.color
             screen.draw(SEP)
             c.fg = FG
+            c.bold = self.bold
             screen.draw(' ' + t)
+            c.bold = False
             c.fg, c.bg = BG, 0
             screen.draw(CAP_R)
 
@@ -263,15 +304,32 @@ def _get_session(max_size: int, tab: TabBarData) -> str | None:
     return name[:max_size] if max_size >= 1 else None
 
 
+_git_cache: dict[str, tuple[float, str]] = {}  # wd -> (checked_at, branch)
+_GIT_TTL = 2.0  # seconds
+
+
 def _git_branch(wd: str) -> str:
+    """kitty redraws the tab bar on terminal activity, not on a fixed clock —
+    a busy terminal means frequent redraws *and* more contention for the
+    `git` subprocess to get scheduled, so a tight per-call timeout flickers
+    the pill blank right when there's the most going on. TTL-cache per cwd so
+    a busy redraw doesn't even re-spawn git, and fall back to the last known
+    branch on a timeout/failure instead of blanking — the branch rarely
+    changes within the TTL anyway."""
     if not wd:
         return ''
+    now = time.monotonic()
+    cached = _git_cache.get(wd)
+    if cached and now - cached[0] < _GIT_TTL:
+        return cached[1]
     try:
         r = subprocess.run(['git', '-C', wd, 'rev-parse', '--abbrev-ref', 'HEAD'],
-                           capture_output=True, text=True, timeout=0.1)
-        return r.stdout.strip() if r.returncode == 0 else ''
+                           capture_output=True, text=True, timeout=0.3)
+        branch = r.stdout.strip() if r.returncode == 0 else ''
+        _git_cache[wd] = (now, branch)
+        return branch
     except Exception:
-        return ''
+        return cached[1] if cached else ''
 
 
 _state = {
@@ -325,7 +383,8 @@ def _finalize(screen: Screen) -> None:
         R = 0
 
     # tab widths under each rescaling strategy (NotTete's ladder)
-    cells = [Cell(str(k + 1), _get_tab, t, C_ACTIVE if t.is_active else C_INACTIVE)
+    cells = [Cell(str(k + 1), _get_tab, t, C_ACTIVE if t.is_active else C_INACTIVE_DIM,
+                   bold=t.is_active)
              for k, t in enumerate(st['tabs'])]
     chip_w = [c.width(0) for c in cells]
     full_w = [c.width(C) for c in cells]
