@@ -641,7 +641,7 @@ Singleton {
                 property JsonObject aiUsage: JsonObject {
                     property bool claudeEnabled: true
                     property bool codexEnabled: true
-                    property int tokenLimit: 1000000
+                    property list<string> popupHidden: [] // omp provider ids, e.g. "github-copilot"
                     property int updateInterval: 60
                 }
 

@@ -861,18 +861,47 @@ ContentPage {
             icon: "neurology"
             title: Translation.tr("AI Usage")
 
-            GroupedList {
-                ConfigSwitch {
-                    buttonIcon: "terminal"
-                    text: Translation.tr("Claude Code")
-                    checked: Config.options.bar.aiUsage.claudeEnabled
-                    onCheckedChanged: Config.options.bar.aiUsage.claudeEnabled = checked
+            ContentSubsection {
+                title: Translation.tr("Shown in the bar")
+
+                GroupedList {
+                    ConfigSwitch {
+                        buttonIcon: "terminal"
+                        text: Translation.tr("Claude Code")
+                        checked: Config.options.bar.aiUsage.claudeEnabled
+                        onCheckedChanged: Config.options.bar.aiUsage.claudeEnabled = checked
+                    }
+                    ConfigSwitch {
+                        buttonIcon: "code"
+                        text: Translation.tr("Codex")
+                        checked: Config.options.bar.aiUsage.codexEnabled
+                        onCheckedChanged: Config.options.bar.aiUsage.codexEnabled = checked
+                    }
                 }
-                ConfigSwitch {
-                    buttonIcon: "code"
-                    text: Translation.tr("Codex")
-                    checked: Config.options.bar.aiUsage.codexEnabled
-                    onCheckedChanged: Config.options.bar.aiUsage.codexEnabled = checked
+            }
+
+            ContentSubsection {
+                title: Translation.tr("Shown in the popup")
+
+                GroupedList {
+                    ConfigSwitch {
+                        buttonIcon: "terminal"
+                        text: Translation.tr("Claude")
+                        checked: !Config.options.bar.aiUsage.popupHidden.includes("anthropic")
+                        onCheckedChanged: OmpLimits.setPopupShown("anthropic", checked)
+                    }
+                    ConfigSwitch {
+                        buttonIcon: "code"
+                        text: Translation.tr("Codex")
+                        checked: !Config.options.bar.aiUsage.popupHidden.includes("openai-codex")
+                        onCheckedChanged: OmpLimits.setPopupShown("openai-codex", checked)
+                    }
+                    ConfigSwitch {
+                        buttonIcon: "smart_toy"
+                        text: Translation.tr("Copilot")
+                        checked: !Config.options.bar.aiUsage.popupHidden.includes("github-copilot")
+                        onCheckedChanged: OmpLimits.setPopupShown("github-copilot", checked)
+                    }
                 }
             }
         }
