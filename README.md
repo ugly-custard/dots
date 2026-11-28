@@ -10,7 +10,9 @@ git clone https://github.com/ugly-custard/dots ~/repos/dots/custard
 cd ~/repos/dots/custard && ./custard install
 ```
 
-Run `./custard help` for deploy/status/diff/pull/push/upstream/port/check.
+Run `custard help` for the commands and `custard help <command>` for one of them. `custard status` and `custard diff` show what differs between the repo and `$HOME`; `custard deploy -n` shows what a deploy would do.
+
+Zsh completion is deployed to `~/.config/zsh/completions/_custard`. Add `fpath+=(~/.config/zsh/completions)` before `compinit` in your `.zshrc`.
 
 ## Install
 
@@ -23,6 +25,7 @@ Run `./custard help` for deploy/status/diff/pull/push/upstream/port/check.
 - sets up v4l2loopback for the phone webcam;
 - opens the KDE Connect ports if firewalld or ufw is running;
 - enables ydotool;
+- links `~/.local/bin/custard` to the repo's script;
 - deploys.
 
 Flags:

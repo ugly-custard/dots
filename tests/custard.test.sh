@@ -49,6 +49,10 @@ echo live > "$HOME/.config/app/b.conf"                              # live-only 
 echo r2 > "$R/dots/.config/app/c.conf"; g commit -qam repo-c        # both
 echo l2 > "$HOME/.config/app/c.conf"
 expect "status: buckets" $'repo-changed  .config/app/a.conf\nlive-changed  .config/app/b.conf\nboth          .config/app/c.conf' "$(C status)"
+expect "diff: both shows each side against the deployed version" 2 "$(C diff .config/app/c.conf | grep -c '^--- .config/app/c.conf @')"
+C deploy --force -n </dev/null >/dev/null
+expect "deploy -n: writes nothing, flags in any order" "v1 live l2" \
+  "$(cat "$HOME/.config/app/a.conf") $(cat "$HOME/.config/app/b.conf") $(cat "$HOME/.config/app/c.conf")"
 
 echo dirty >> "$R/dots/.config/app/a.conf"
 C deploy 2>/dev/null; expect "deploy: refuses dirty tree" 1 $?
@@ -67,7 +71,7 @@ expect "status: committed live content is repo-changed" "repo-changed  .config/a
 
 # Before the first deploy there is no base; the index is not one.
 setup; mkdir -p "$HOME/.config/app"; echo mine > "$HOME/.config/app/a.conf"
-expect "diff: no base before first deploy" 1 "$(C diff .config/app/a.conf | grep -c '^<<<<<<< live')"
+expect "diff: no base before first deploy compares repo with live" 1 "$(C diff .config/app/a.conf | grep -c '^+++ ~/.config/app/a.conf (live)')"
 
 # --- qs ---
 qsetup() {
@@ -91,7 +95,9 @@ C qs </dev/null >/dev/null 2>&1; expect "qs: file deleted in the worktree doesn'
 expect "qs: syncs past it, removes it, deploys new unignored files" "v2 n gone gone" \
   "$(cat "$L/b.qml") $(cat "$L/n.qml") $(cat "$L/a.qml" 2>/dev/null || echo gone) $(cat "$L/x.pyc" 2>/dev/null || echo gone)"
 expect "qs: new file isn't stale or untracked on rerun" "" "$(C qs </dev/null 2>&1)"
-rm "$Q/n.qml"; C qs </dev/null >/dev/null
+rm "$Q/n.qml"; C qs -n </dev/null >/dev/null
+expect "qs -n: removes nothing" kept "$([[ -e $L/n.qml ]] && echo kept)"
+C qs </dev/null >/dev/null
 expect "qs: new file removed again from the repo goes" gone "$(cat "$L/n.qml" 2>/dev/null || echo gone)"
 
 # --- upstream / port / bump ---

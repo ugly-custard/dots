@@ -13,6 +13,8 @@ unset _imi_seq
 # The following lines were added by compinstall
 zstyle :compinstall filename "$ZDOTDIR/.zshrc"
 
+fpath+=(~/.config/zsh/completions)
+
 autoload -Uz compinit
 compinit
 # End of lines added by compinstall

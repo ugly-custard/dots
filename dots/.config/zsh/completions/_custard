@@ -1,0 +1,50 @@
+#compdef custard
+
+# Paths and upstream names come from the repo the custard on $PATH lives in.
+_custard_paths() {
+  local -a p=(${(f)"$(git -C $repo ls-files -- dots 2>/dev/null)"})
+  p=(${p#dots/})
+  _multi_parts / p
+}
+
+_custard_sources() {
+  compadd -- ${(u)${(f)"$(awk '!/^#/ && NF == 5 { print $1 }' $repo/UPSTREAM 2>/dev/null)"}}
+}
+
+_custard() {
+  # :A straight on $commands[...] hangs zsh; through a plain variable it doesn't.
+  local repo=$commands[custard]
+  repo=${repo:A:h}
+  local -a cmds=(
+    'status:what differs between dots/ and $HOME'
+    'diff:show those differences'
+    'deploy:copy dots/ to $HOME'
+    'qs:deploy only the Quickshell config'
+    'pull:copy live files into the repo'
+    'push:copy repo files to $HOME, no questions'
+    'install:packages, venv, system setup, then deploy'
+    'check:block home paths, hostname, key-shaped strings'
+    'upstream:upstream commits since the pin'
+    'port:apply one upstream commit here'
+    'help:show help for a command'
+  )
+  local -a sync=(
+    '(-n --dry-run)'{-n,--dry-run}'[only show what would change]'
+    '(-f --force)'{-f,--force}'[overwrite live edits, backed up first]'
+  )
+  if (( CURRENT == 2 )); then _describe command cmds; return; fi
+  case $words[2] in
+    status|diff|pull|push) _arguments '*:path:_custard_paths' ;;
+    deploy) _arguments $sync '*:path:_custard_paths' ;;
+    qs) _arguments $sync ;;
+    install) _arguments '--qs-only[sync only the Quickshell config]' '--sddm[install the SDDM theme]' '--plymouth[install the boot splash]' ;;
+    check) _arguments '--staged[check the index, as the pre-commit hook does]' ;;
+    upstream)
+      if (( CURRENT == 3 )); then _custard_sources; compadd bump
+      elif [[ $words[3] == bump ]] && (( CURRENT == 4 )); then _custard_sources; fi ;;
+    port) (( CURRENT == 3 )) && _custard_sources ;;
+    help) (( CURRENT == 3 )) && _describe command cmds ;;
+  esac
+}
+
+_custard "$@"
