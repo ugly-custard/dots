@@ -14,16 +14,19 @@ Rectangle {
     property color sublabelColor: Appearance.colors.colOnSurfaceVariant
     property int cardWidth: 150 
     property string valueText: ""
+    // Battery health reads the other way round: low is the warning.
+    property bool higherIsBetter: false
 
     width: cardWidth
-    height: 96 
-    radius: 16 
-    
+    height: 96
+    radius: Appearance.rounding.normal
+
     color: Appearance.colors.colSurfaceContainerLow
 
     function usageColor(v) {
-        if (v > 0.9) return Appearance.colors.colError
-        if (v > 0.6) return Appearance.colors.colTertiary || Appearance.m3colors.m3tertiary
+        const load = higherIsBetter ? 1 - v : v
+        if (load > 0.9) return Appearance.colors.colError
+        if (load > 0.6) return Appearance.colors.colTertiary || Appearance.m3colors.m3tertiary
         return Appearance.colors.colPrimary
     }
 
@@ -91,6 +94,7 @@ Rectangle {
         }
     }
 
-    border.width: root.value > 0.9 ? 1.5 : 0
-    border.color: root.value > 0.9 ? Appearance.colors.colError : "transparent"
+    readonly property bool critical: usageColor(value) === Appearance.colors.colError
+    border.width: critical ? 1.5 : 0
+    border.color: critical ? Appearance.colors.colError : "transparent"
 }

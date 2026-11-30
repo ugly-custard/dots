@@ -21,6 +21,7 @@ StyledPopup {
         return "calendar_month";
     }
 
+    readonly property var logos: ({ "anthropic": "claude-symbolic.svg", "openai-codex": "openai-symbolic.svg", "github-copilot": "github-symbolic.svg", "google-gemini-cli": "google-gemini-symbolic.svg" })
     Row {
         spacing: 5
 
@@ -32,12 +33,27 @@ StyledPopup {
                 readonly property string name: OmpLimits.names[modelData.provider] ?? modelData.provider
                 spacing: 5
 
-                StyledText {
+                Row {
                     leftPadding: 4
-                    text: provider.name
-                    font.pixelSize: Appearance.font.pixelSize.small
-                    font.weight: Font.Medium
-                    color: Appearance.colors.colOnSurfaceVariant
+                    spacing: 6
+
+                    CustomIcon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 16
+                        height: 16
+                        source: root.logos[provider.modelData.provider] ?? ""
+                        visible: source !== ""
+                        colorize: true
+                        color: Appearance.colors.colOnSurfaceVariant
+                    }
+
+                    StyledText {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: provider.name
+                        font.pixelSize: Appearance.font.pixelSize.small
+                        font.weight: Font.Medium
+                        color: Appearance.colors.colOnSurfaceVariant
+                    }
                 }
 
                 Repeater {

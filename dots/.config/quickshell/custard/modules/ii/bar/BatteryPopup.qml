@@ -59,7 +59,7 @@ StyledPopup {
                             return Translation.tr("Fully charged")
                         if (Battery.isCharging)
                             return Translation.tr("Charging") + (root.showTime ? " · " + formatTime(Battery.timeToFull) : "")
-                        return Translation.tr("Time to empty") + (root.showTime ? " · " + formatTime(Battery.timeToEmpty) : "")
+                        return root.showTime ? Translation.tr("Time to empty") + " · " + formatTime(Battery.timeToEmpty) : Translation.tr("Discharging")
                     }
                 }
             }
@@ -71,7 +71,7 @@ StyledPopup {
                 font.pixelSize: Appearance.font.pixelSize.huge
                 font.weight: Font.Bold
                 color: Appearance.colors.colPrimary
-                text: `${Math.round(Battery.percentage * 100)}`
+                text: `${Math.round(Battery.percentage * 100)}%`
             }
         }
 
@@ -83,11 +83,10 @@ StyledPopup {
                 label: Translation.tr("Health")
                 iconText: "heart_check"
                 iconShape: MaterialShape.Shape.Clover4Leaf
+                higherIsBetter: root.healthKnown
                 value: root.healthKnown ? Battery.health / 100 : 0
                 valueText: root.healthKnown ? "" : "—"
-                sublabel: Battery.chargeCycles > 0
-                    ? `${Battery.chargeCycles} ${Translation.tr("cycles")}`
-                    : Translation.tr("N/A")
+                sublabel: Battery.chargeCycles > 0 ? `${Battery.chargeCycles} ${Translation.tr("cycles")}` : ""
                 sublabelColor: Appearance.colors.colOnSurfaceVariant
                 cardWidth: 160
             }

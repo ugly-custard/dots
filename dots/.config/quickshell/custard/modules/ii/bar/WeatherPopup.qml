@@ -146,7 +146,7 @@ StyledPopup {
                 symbolColor: Appearance.colors.colOnTertiaryContainer
             }
             WeatherCard {
-                title: Translation.tr("Precipitation")
+                title: Translation.tr("Rainfall")
                 symbol: "rainy_light"
                 value: Weather.data?.precip ?? "--"
                 shape: MaterialShape.Shape.Cookie6Sided

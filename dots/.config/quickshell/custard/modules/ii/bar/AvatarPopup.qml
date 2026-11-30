@@ -19,7 +19,7 @@ PopupWindow {
 
     readonly property real cardWidth: 372
     readonly property int columns: 4
-    readonly property real cardRadius: 24
+    readonly property real cardRadius: Appearance.rounding.large
     readonly property real cardPadding: 8
     readonly property real innerRadius: cardRadius - cardPadding
     readonly property real gridPadding: 6

@@ -71,7 +71,7 @@ StyledPopup {
         Layout.fillWidth: true
         implicitWidth: 145
         implicitHeight: cardContent.implicitHeight + 20
-        radius: Appearance.rounding.small
+        radius: Appearance.rounding.normal
         color: Appearance.colors.colSurfaceContainerLow
 
         ColumnLayout {
