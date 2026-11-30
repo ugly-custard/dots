@@ -81,8 +81,9 @@ Singleton {
             delayedFileRead.start()
         }
         onLoadedChanged: {
-            const fileContent = themeFileView.text()
-            root.applyColors(fileContent)
+            // Swapping filePath (lock/live theme) unloads first; there is nothing to parse then.
+            if (!themeFileView.loaded) return;
+            root.applyColors(themeFileView.text())
         }
         onLoadFailed: root.resetFilePathNextTime();
     }

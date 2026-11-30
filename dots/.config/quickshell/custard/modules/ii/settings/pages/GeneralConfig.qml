@@ -11,6 +11,18 @@ ContentPage {
     id: page
     forceWidth: true
 
+    // Both format controls write here so hyprlock's TIME/TIME12 stays in sync.
+    function setTimeFormat(format) {
+        if (format === Config.options.time.format) return;
+        const hyprlock = `${FileUtils.trimFileProtocol(Directories.config)}/hypr/hyprlock.conf`;
+        if (/ap/i.test(format)) {
+            Quickshell.execDetached(["bash", "-c", `sed -i 's/\\TIME\\b/TIME12/' '${hyprlock}'`]);
+        } else {
+            Quickshell.execDetached(["bash", "-c", `sed -i 's/\\TIME12\\b/TIME/' '${hyprlock}'`]);
+        }
+        Config.options.time.format = format;
+    }
+
     
     Process {
         id: translationProc
@@ -239,14 +251,7 @@ ContentPage {
                     text: Translation.tr("Format")
                     icon: "schedule"
                     currentValue: Config.options.time.format
-                    onSelected: newValue => {
-                        if (newValue === "hh:mm") {
-                            Quickshell.execDetached(["bash", "-c", `sed -i 's/\\TIME12\\b/TIME/' '${FileUtils.trimFileProtocol(Directories.config)}/hypr/hyprlock.conf'`]);
-                        } else {
-                            Quickshell.execDetached(["bash", "-c", `sed -i 's/\\TIME\\b/TIME12/' '${FileUtils.trimFileProtocol(Directories.config)}/hypr/hyprlock.conf'`]);
-                        }
-                        Config.options.time.format = newValue;
-                    }
+                    onSelected: newValue => page.setTimeFormat(newValue)
                     options: [
                         { displayName: Translation.tr("24h"), value: "hh:mm" },
                         { displayName: Translation.tr("12h am/pm"), value: "h:mm ap" },
@@ -275,9 +280,7 @@ ContentPage {
                     text: Translation.tr("Clock String Format")
                     placeholderText: Translation.tr("Clock String Format")
                     value: Config.options.time.format
-                    onValueChanged: {
-                        Config.options.time.format = value;
-                    }
+                    onValueChanged: page.setTimeFormat(value)
                 }
                 
                 ConfigTextArea {

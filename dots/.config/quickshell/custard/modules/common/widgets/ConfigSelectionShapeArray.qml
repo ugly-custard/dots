@@ -10,6 +10,16 @@ Flow {
     Layout.fillWidth: true
     spacing: 2
 
+    // Segment ends follow the wrap: a button starting or ending a row gets the pill end.
+    onPositioningComplete: {
+        for (let i = 0; i < repeater.count; i++) {
+            const item = repeater.itemAt(i), prev = repeater.itemAt(i - 1), next = repeater.itemAt(i + 1);
+            if (!item) continue;
+            item.leftmost = !prev || prev.y !== item.y;
+            item.rightmost = !next || next.y !== item.y;
+        }
+    }
+
     property list<string> options: []
     property var currentValue: null
     property color shapeColor: Appearance.colors.colPrimaryContainer
@@ -18,14 +28,15 @@ Flow {
     signal selected(var newValue)
 
     Repeater {
+        id: repeater
         model: root.options
         delegate: GroupButton {
             id: shapeButton
             required property string modelData
             required property int index
 
-            property bool leftmost: index === 0
-            property bool rightmost: index === root.options.length - 1
+            property bool leftmost: false
+            property bool rightmost: false
 
             bounce: false
             toggled: root.currentValue === modelData
@@ -36,17 +47,6 @@ Flow {
             colBackground: Appearance.colors.colSecondaryContainer
             colBackgroundHover: Appearance.colors.colSecondaryContainerHover
             colBackgroundActive: Appearance.colors.colSecondaryContainerActive
-
-            onYChanged: {
-                if (index === 0) {
-                    shapeButton.leftmost = true
-                } else {
-                    var prev = root.children[index - 1]
-                    var thisIsOnNewLine = prev && prev.y !== shapeButton.y
-                    shapeButton.leftmost = thisIsOnNewLine
-                    prev.rightmost = thisIsOnNewLine
-                }
-            }
 
             contentItem: MaterialShape {
                 implicitSize: Appearance.font.pixelSize.larger
