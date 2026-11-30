@@ -29,7 +29,7 @@ RowLayout {
     OptionalMaterialSymbol {
         icon: root.buttonIcon
         iconSize: Appearance.font.pixelSize.larger
-        opacity: root.enabled ? 1 : 0.4
+        opacity: root.enabled ? 1 : 0.38
     }
 
     ColumnLayout {
@@ -39,7 +39,7 @@ RowLayout {
             Layout.fillWidth: true
             text: root.text
             color: Appearance.colors.colOnSecondaryContainer
-            opacity: root.enabled ? 1 : 0.4
+            opacity: root.enabled ? 1 : 0.38
         }
         StyledText {
             Layout.fillWidth: true
@@ -48,7 +48,7 @@ RowLayout {
             font.pixelSize: Appearance.font.pixelSize.smaller
             color: Appearance.colors.colSubtext
             wrapMode: Text.Wrap
-            opacity: root.enabled ? 1 : 0.4
+            opacity: root.enabled ? 1 : 0.38
         }
     }
 

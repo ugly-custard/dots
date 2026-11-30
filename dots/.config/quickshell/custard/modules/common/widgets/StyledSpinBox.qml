@@ -14,7 +14,7 @@ SpinBox {
     property real innerButtonRadius: Appearance.rounding.unsharpen
     editable: true
 
-    opacity: root.enabled ? 1 : 0.4
+    opacity: root.enabled ? 1 : 0.38
 
     background: Rectangle {
         color: Appearance.colors.colLayer2

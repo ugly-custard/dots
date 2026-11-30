@@ -36,14 +36,14 @@ RowLayout {
         visible: root.text !== ""
         OptionalMaterialSymbol {
             icon: root.icon
-            opacity: root.enabled ? 1 : 0.4
+            opacity: root.enabled ? 1 : 0.38
         }
         StyledText {
             id: labelWidget
             Layout.fillWidth: true
             text: root.text
             color: Appearance.colors.colOnSecondaryContainer
-            opacity: root.enabled ? 1 : 0.4
+            opacity: root.enabled ? 1 : 0.38
         }
         InfoTooltipIcon {
             tooltipText: root.infoText
@@ -83,22 +83,23 @@ RowLayout {
             return total + Math.max(0, count - 1) * spacing;
         }
 
+        // Segment ends follow the wrap: a button starting or ending a row gets the pill end.
+        onPositioningComplete: {
+            for (let i = 0; i < buttonsRepeater.count; i++) {
+                const item = buttonsRepeater.itemAt(i), prev = buttonsRepeater.itemAt(i - 1), next = buttonsRepeater.itemAt(i + 1);
+                if (!item) continue;
+                item.leftmost = !prev || prev.y !== item.y;
+                item.rightmost = !next || next.y !== item.y;
+            }
+        }
+
         Repeater {
+            id: buttonsRepeater
             model: root.options
             delegate: SelectionGroupButton {
                 id: paletteButton
                 required property var modelData
                 required property int index
-                onYChanged: {
-                    if (index === 0) {
-                        paletteButton.leftmost = true
-                    } else {
-                        var prev = buttonsFlow.children[index - 1]
-                        var thisIsOnNewLine = prev && prev.y !== paletteButton.y
-                        paletteButton.leftmost = thisIsOnNewLine
-                        prev.rightmost = thisIsOnNewLine
-                    }
-                }
                 enableImplicitWidthAnimation: !root.textOnlyWhenActive
                 Behavior on implicitWidth {
                     enabled: root.textOnlyWhenActive

@@ -9,24 +9,19 @@ Switch {
     implicitHeight: 30 * root.scale
     implicitWidth: 52 * root.scale
 
-    property color activeColor: Appearance?.colors.colPrimaryContainer ?? "#cbc4cb"
-    property color inactiveColor: Appearance?.m3colors.m3surfaceBright ?? "#3a3939"
+    property color activeColor: Appearance.colors.colPrimary
+    property color inactiveColor: Appearance.colors.colSurfaceContainerHighest
 
     PointingHandInteraction {}
 
     background: Rectangle {
         width: parent.width
         height: parent.height
-        radius: Appearance?.rounding.full ?? 9999
+        radius: Appearance.rounding.full
         color: root.checked ? root.activeColor : root.inactiveColor
-
-        Rectangle {
-            anchors.fill: parent
-            radius: parent.radius
-            color: "transparent"
-            border.width: 1
-            border.color: Qt.rgba(1, 1, 1, 0.06)
-        }
+        // M3: the off track is outlined so it reads against any surface.
+        border.width: root.checked ? 0 : 2
+        border.color: Appearance.colors.colOutline
 
         Behavior on color {
             animation: Appearance.animation.elementMoveFast.colorAnimation.createObject(this)
@@ -34,8 +29,9 @@ Switch {
     }
 
     indicator: Rectangle {
-        readonly property real thumbSize: 26 * root.scale
-        readonly property real pad: 2 * root.scale
+        // M3: the off thumb is smaller, so state reads from shape as well as colour.
+        readonly property real thumbSize: (root.checked ? 26 : 16) * root.scale
+        readonly property real pad: (root.height - thumbSize) / 2
         readonly property real stretchExtra: 4 * root.scale
 
         width: (root.pressed || root.down)
@@ -44,13 +40,16 @@ Switch {
         height: thumbSize
         radius: Appearance.rounding.full
 
-        color: Appearance.colors.colPrimary
+        color: root.checked ? Appearance.colors.colOnPrimary : Appearance.colors.colOutline
+        Behavior on color {
+            animation: Appearance.animation.elementMoveFast.colorAnimation.createObject(this)
+        }
 
-        layer.enabled: true
+        layer.enabled: root.checked
         layer.effect: MultiEffect {
             shadowEnabled: true
-            shadowColor: Qt.rgba(0, 0, 0, 0.55)
-            shadowVerticalOffset: 2
+            shadowColor: Appearance.colors.colShadow
+            shadowVerticalOffset: 1
             shadowHorizontalOffset: 0
             shadowBlur: 0.4
         }
@@ -64,18 +63,13 @@ Switch {
             : pad
 
         Behavior on anchors.leftMargin {
-            NumberAnimation {
-                duration: 320
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: [0.42, 1.5, 0.28, 0.95, 1, 1]
-            }
+            animation: Appearance.animation.elementMoveSmall.numberAnimation.createObject(this)
         }
         Behavior on width {
-            NumberAnimation {
-                duration: 160
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: [0.42, 1.5, 0.28, 0.95, 1, 1]
-            }
+            animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
+        }
+        Behavior on height {
+            animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
         }
     }
 }

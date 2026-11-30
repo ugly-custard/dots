@@ -560,7 +560,7 @@ ContentPage {
                 }
                 ColorSelectionArray {
                     enabled: Config.options.custom.colorizeIcon
-                    opacity: enabled ? 1 : 0.4
+                    opacity: enabled ? 1 : 0.38
                     icon: "palette"
                     text: Translation.tr("Icon color")
                     options: ["onLayer0", "primary", "secondary", "tertiary", "onPrimaryContainer", "onSecondaryContainer", "onTertiaryContainer"]

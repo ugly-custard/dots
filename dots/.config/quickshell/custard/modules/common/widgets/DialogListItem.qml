@@ -11,7 +11,8 @@ RippleButton {
     property bool active: false
     // For the row's content, so text and icons follow the tile's tone.
     readonly property color colText: active ? Appearance.colors.colOnPrimaryContainer : Appearance.colors.colOnLayer4
-    readonly property color colSubtext: active ? Appearance.colors.colOnPrimaryContainer : Appearance.colors.colSubtext
+    // onSurfaceVariant, not outline: outline is under 4.5:1 on colLayer4.
+    readonly property color colSubtext: active ? Appearance.colors.colOnPrimaryContainer : Appearance.colors.colOnSurfaceVariant
 
     horizontalPadding: 12
     verticalPadding: 10

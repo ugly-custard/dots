@@ -34,7 +34,7 @@ ContentPage {
                 }
                 RowLayout {
                     enabled: ColorSchemes.currentData !== null
-                    opacity: enabled ? 1 : 0.55
+                    opacity: enabled ? 1 : 0.38
                     Layout.fillWidth: true
                     Layout.leftMargin: 8
                     Layout.rightMargin: 8
@@ -59,7 +59,7 @@ ContentPage {
                 }
                 RowLayout {
                     enabled: ColorSchemes.currentData !== null
-                    opacity: enabled ? 1 : 0.55
+                    opacity: enabled ? 1 : 0.38
                     Layout.fillWidth: true
                     Layout.leftMargin: 8
                     Layout.rightMargin: 8

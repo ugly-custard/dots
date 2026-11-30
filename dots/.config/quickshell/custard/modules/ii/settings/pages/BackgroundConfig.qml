@@ -185,10 +185,11 @@ ContentPage {
                     buttonIcon: "sync"
                     text: Translation.tr("Use same wallpaper for both")
                     checked: Config.options.background.lockWall === ""
+                    // Turning it off gives the lock screen its own copy of the desktop wallpaper.
+                    // Writes only on a real toggle, not when lockWall changes elsewhere.
                     onCheckedChanged: {
-                        if (checked) {
-                            Config.options.background.lockWall = "";
-                        }
+                        if (checked === (Config.options.background.lockWall === "")) return;
+                        Config.options.background.lockWall = checked ? "" : Config.options.background.wallpaperPath;
                     }
                 }
 
@@ -212,7 +213,9 @@ ContentPage {
 
                 ConfigSlider {
                     Layout.fillWidth: true
-                    text: Translation.tr("Blur Size")
+                    text: Translation.tr("Blur radius")
+                    enabled: Config.options.background.showBlur
+                    opacity: enabled ? 1 : 0.38
                     value: Config.options.background.blurRadius ?? 32
                     usePercentTooltip: false
                     buttonIcon: "aspect_ratio"
@@ -224,6 +227,7 @@ ContentPage {
 
                 ConfigSelectionArray {
                     text: Translation.tr("Split blur amount")
+                    enabled: Config.options.background.showBlur
                     icon: "split_scene"
                     currentValue: Config.options.background.splitRatio
                     options: [
@@ -238,6 +242,7 @@ ContentPage {
 
                 ConfigSelectionArray {
                     text: Translation.tr("Split blur side")
+                    enabled: Config.options.background.showBlur
                     icon: "align_horizontal_left"
                     currentValue: Config.options.background.splitSide
                     options: [

@@ -19,7 +19,8 @@ RowLayout {
     property bool multiline: false
     property real fieldWidth: 220
     property real fieldHeight: 40
-    property color colBackground: filled ? Appearance.colors.colLayer1 : "transparent"
+    // One tier above the GroupedList row, so the field reads at rest.
+    property color colBackground: filled ? Appearance.colors.colLayer2 : "transparent"
     property color colBackgroundFocused: filled ? Appearance.colors.colLayer2 : "transparent"
     property color colBorder: Appearance.colors.colOutlineVariant
     property color colBorderFocused: Appearance.colors.colPrimary
@@ -42,7 +43,7 @@ RowLayout {
     OptionalMaterialSymbol {
         icon: root.buttonIcon
         iconSize: Appearance.font.pixelSize.larger
-        opacity: root.enabled ? 1 : 0.4
+        opacity: root.enabled ? 1 : 0.38
     }
 
     ColumnLayout {
@@ -52,7 +53,7 @@ RowLayout {
             Layout.fillWidth: true
             text: root.text
             color: root.colLabel
-            opacity: root.enabled ? 1 : 0.4
+            opacity: root.enabled ? 1 : 0.38
         }
         StyledText {
             Layout.fillWidth: true
@@ -61,7 +62,7 @@ RowLayout {
             font.pixelSize: Appearance.font.pixelSize.smaller
             color: Appearance.colors.colSubtext
             wrapMode: Text.Wrap
-            opacity: root.enabled ? 1 : 0.4
+            opacity: root.enabled ? 1 : 0.38
         }
     }
 
@@ -73,8 +74,8 @@ RowLayout {
         radius: root.cornerRadius
         clip: true
         color: textArea.activeFocus ? root.colBackgroundFocused : root.colBackground
-        border.width: (hoverHandler.hovered || textArea.activeFocus) ? (textArea.activeFocus ? 2 : 1) : 0
-        border.color: textArea.activeFocus ? root.colBorderFocused : root.colBorder
+        border.width: textArea.activeFocus ? 2 : 1
+        border.color: textArea.activeFocus ? root.colBorderFocused : hoverHandler.hovered ? Appearance.colors.colOutline : root.colBorder
 
         Behavior on color {
             ColorAnimation { duration: Appearance.animation.elementMoveFast.duration }

@@ -791,7 +791,8 @@ ContentPage {
 
                 ConfigSpinBox {
                     icon: "blur_circular"
-                    text: Translation.tr("Blur Size")
+                    text: Translation.tr("Window blur size")
+                    enabled: Config.options.hyprland.decoration.blur.enabled
                     value: Config.options.hyprland.decoration.blur.size
                     from: 1; to: 20; stepSize: 1
                     onValueChanged: {
@@ -803,7 +804,8 @@ ContentPage {
 
                 ConfigSpinBox {
                     icon: "layers"
-                    text: Translation.tr("Blur Passes")
+                    text: Translation.tr("Window blur passes")
+                    enabled: Config.options.hyprland.decoration.blur.enabled
                     value: Config.options.hyprland.decoration.blur.passes
                     from: 1; to: 6; stepSize: 1
                     onValueChanged: {
