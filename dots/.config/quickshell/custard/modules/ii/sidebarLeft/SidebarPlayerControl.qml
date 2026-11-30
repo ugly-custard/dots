@@ -253,7 +253,7 @@ Item {
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter
                         elide: Text.ElideRight
-                        text: StringUtils.cleanMusicTitle(root.player?.trackTitle) || "Play"
+                        text: root.player ? (StringUtils.cleanMusicTitle(root.player.trackTitle) || Translation.tr("Unknown title")) : Translation.tr("No active player")
 
                         Behavior on text {
                             SequentialAnimation {
@@ -279,7 +279,7 @@ Item {
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter
                         elide: Text.ElideRight
-                        text: root.player?.trackArtist || "Something"
+                        text: root.player ? (root.player.trackArtist ?? "") : Translation.tr("Play something in any app")
 
                         Behavior on text {
                             SequentialAnimation {
@@ -337,6 +337,8 @@ Item {
             // ── Controls ──
             ColumnLayout {
                 Layout.fillWidth: true
+                enabled: root.player !== null && root.player !== undefined
+                opacity: enabled ? 1 : 0.38
                 Layout.topMargin: 20
                 spacing: 20
 

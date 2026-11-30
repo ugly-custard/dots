@@ -234,7 +234,7 @@ Scope {
                     SessionActionButton {
                         id: sessionLogout
                         buttonIcon: "logout"
-                        buttonText: Translation.tr("Logout")
+                        buttonText: Translation.tr("Log out")
                         onClicked: {
                             Session.logout();
                             sessionRoot.hide();
@@ -283,7 +283,7 @@ Scope {
                     SessionActionButton {
                         id: sessionShutdown
                         buttonIcon: "power_settings_new"
-                        buttonText: Translation.tr("Shutdown")
+                        buttonText: Translation.tr("Shut down")
                         onClicked: {
                             Session.poweroff();
                             sessionRoot.hide();

@@ -543,8 +543,10 @@ Item {
                         implicitWidth: 38
                         implicitHeight: 38
                         radius: Appearance.rounding.full
+                        // Same severity bands as the chip: "watch" is tertiary, only over/critical are errors.
                         color: !section.ok ? Appearance.colors.colSurfaceContainerHighest
                             : section.status === "safe" ? Appearance.colors.colPrimaryContainer
+                            : section.status === "watch" ? Appearance.colors.colTertiaryContainer
                             : Appearance.colors.colErrorContainer
 
                         MaterialSymbol {
@@ -553,6 +555,7 @@ Item {
                             iconSize: Appearance.font.pixelSize.huge
                             color: !section.ok ? Appearance.colors.colSubtext
                                 : section.status === "safe" ? Appearance.colors.colOnPrimaryContainer
+                                : section.status === "watch" ? Appearance.colors.colOnTertiaryContainer
                                 : Appearance.colors.colOnErrorContainer
                         }
                     }
@@ -952,7 +955,7 @@ Item {
                         StyledText {
                             Layout.fillWidth: true
                             text: !OciVps.configured ? Translation.tr("No API key in ~/.oci/config")
-                                : OciVps.loading ? Translation.tr("Loading...")
+                                : OciVps.loading && !OciVps.available ? Translation.tr("Loading...")
                                 : !OciVps.available ? (OciVps.lastError.length > 0 ? OciVps.lastError : Translation.tr("No readable account"))
                                 : Translation.tr("%1 account(s) · %2 of %3 instance(s) running")
                                     .arg(OciVps.readableAccounts.length).arg(OciVps.runningCount).arg(OciVps.instanceCount)

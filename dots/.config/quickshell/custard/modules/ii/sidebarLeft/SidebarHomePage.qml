@@ -45,13 +45,23 @@ Item {
         case "translator":
             return Translation.tr("Translate text");
         case "media":
-            return root.player ? `${root.player.trackTitle || Translation.tr("Unknown Title")} · ${root.player.trackArtist || Translation.tr("Unknown Artist")}` : Translation.tr("Nothing playing");
+            return root.player ? `${root.player.trackTitle || Translation.tr("Unknown title")} · ${root.player.trackArtist || Translation.tr("Unknown artist")}` : Translation.tr("No active player");
         case "sports":
             if (root.liveMatches.length > 0) return Translation.tr("%1 live now").arg(root.liveMatches.length);
             if (root.nextMatch) return `${root.nextMatch.home.name} – ${root.nextMatch.away.name} · ${Qt.formatDateTime(new Date(root.nextMatch.date), "ddd HH:mm")}`;
             return Translation.tr("No matches");
         case "anime":
             return Translation.tr("Browse images");
+        case "tailnet":
+            return Tailscale.running ? Translation.tr("%1 of %2 online").arg(Tailscale.onlineCount).arg(Tailscale.deviceCount) : Translation.tr("Stopped");
+        case "vps":
+            return OciVps.available ? Translation.tr("%1 of %2 running").arg(OciVps.runningCount).arg(OciVps.instanceCount) : Translation.tr("Unavailable");
+        case "phone": {
+            const device = PhoneConnect.activeDevice;
+            if (!device) return Translation.tr("No device");
+            const battery = device.batteryAvailable ? ` · ${device.batteryCharge}%` : "";
+            return (device.reachable ? device.name : Translation.tr("%1 (offline)").arg(device.name)) + battery;
+        }
         default:
             return "";
         }

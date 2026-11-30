@@ -99,6 +99,7 @@ Item {
 
             StyledText {
                 Layout.fillWidth: true
+                Layout.minimumWidth: implicitWidth
                 text: root.currentPage?.name ?? ""
                 font.pixelSize: Appearance.font.pixelSize.larger
                 font.weight: Font.DemiBold
@@ -106,22 +107,26 @@ Item {
                 elide: Text.ElideRight
             }
 
-            Repeater {
-                model: root.pages.filter(page => page.key !== root.currentKey)
-                delegate: RippleButton {
-                    required property var modelData
-                    implicitWidth: 36
-                    implicitHeight: 36
-                    buttonRadius: Appearance.rounding.full
-                    onClicked: root.goTo(modelData.key)
-                    contentItem: MaterialSymbol {
-                        anchors.centerIn: parent
-                        horizontalAlignment: Text.AlignHCenter
-                        text: modelData.icon
-                        iconSize: Appearance.font.pixelSize.larger
-                        color: Appearance.colors.colSubtext
+            RowLayout {
+                spacing: 0
+
+                Repeater {
+                    model: root.pages.filter(page => page.key !== root.currentKey)
+                    delegate: RippleButton {
+                        required property var modelData
+                        implicitWidth: 36
+                        implicitHeight: 36
+                        buttonRadius: Appearance.rounding.full
+                        onClicked: root.goTo(modelData.key)
+                        contentItem: MaterialSymbol {
+                            anchors.centerIn: parent
+                            horizontalAlignment: Text.AlignHCenter
+                            text: modelData.icon
+                            iconSize: Appearance.font.pixelSize.larger
+                            color: Appearance.colors.colSubtext
+                        }
+                        StyledToolTip { text: modelData.name }
                     }
-                    StyledToolTip { text: modelData.name }
                 }
             }
         }
