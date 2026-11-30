@@ -20,10 +20,16 @@ Item {
         clip: true
         layer.enabled: true
         layer.effect: OpacityMask {
+            // Fade the cut-off edge so a half-visible row reads as "more below".
             maskSource: Rectangle {
                 width: listview.width
                 height: listview.height
                 radius: Appearance.rounding.normal
+                gradient: Gradient {
+                    GradientStop { position: 0; color: "white" }
+                    GradientStop { position: Math.max(0, 1 - 32 / Math.max(1, listview.height)); color: "white" }
+                    GradientStop { position: 1; color: listview.atYEnd ? "white" : "transparent" }
+                }
             }
         }
 

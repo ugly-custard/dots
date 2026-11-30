@@ -20,6 +20,8 @@ Item {
         id: listView
         anchors.fill: parent
         spacing: root.todoListItemSpacing
+        // Room past the last task so the add button never sits on its actions.
+        bottomMargin: root.listBottomPadding
         animateAppearance: false
         model: ScriptModel {
             values: root.taskList
@@ -53,55 +55,50 @@ Item {
                 color: Appearance.colors.colLayer2
                 radius: Appearance.rounding.small
 
-                ColumnLayout {
+                // One line per task: actions sit beside the text instead of on a row of their own.
+                RowLayout {
                     id: todoContentRowLayout
                     anchors.left: parent.left
                     anchors.right: parent.right
+                    spacing: 2
 
                     StyledText {
                         id: todoContentText
                         Layout.fillWidth: true // Needed for wrapping
-                        Layout.leftMargin: 10
-                        Layout.rightMargin: 10
+                        Layout.leftMargin: 12
                         Layout.topMargin: todoListItemPadding
+                        Layout.bottomMargin: todoListItemPadding
                         text: todoItem.modelData.content
                         wrapMode: Text.Wrap
                     }
-                    RowLayout {
-                        Layout.leftMargin: 10
-                        Layout.rightMargin: 10
-                        Layout.bottomMargin: todoListItemPadding
-                        Item {
-                            Layout.fillWidth: true
+                    TodoItemActionButton {
+                        Layout.fillWidth: false
+                        onClicked: {
+                            if (!todoItem.modelData.done)
+                                Todo.markDone(todoItem.modelData.originalIndex);
+                            else
+                                Todo.markUnfinished(todoItem.modelData.originalIndex);
                         }
-                        TodoItemActionButton {
-                            Layout.fillWidth: false
-                            onClicked: {
-                                if (!todoItem.modelData.done)
-                                    Todo.markDone(todoItem.modelData.originalIndex);
-                                else
-                                    Todo.markUnfinished(todoItem.modelData.originalIndex);
-                            }
-                            contentItem: MaterialSymbol {
-                                anchors.centerIn: parent
-                                horizontalAlignment: Text.AlignHCenter
-                                text: todoItem.modelData.done ? "remove_done" : "check"
-                                iconSize: Appearance.font.pixelSize.larger
-                                color: Appearance.colors.colOnLayer1
-                            }
+                        contentItem: MaterialSymbol {
+                            anchors.centerIn: parent
+                            horizontalAlignment: Text.AlignHCenter
+                            text: todoItem.modelData.done ? "remove_done" : "check"
+                            iconSize: Appearance.font.pixelSize.larger
+                            color: Appearance.colors.colOnLayer1
                         }
-                        TodoItemActionButton {
-                            Layout.fillWidth: false
-                            onClicked: {
-                                Todo.deleteItem(todoItem.modelData.originalIndex);
-                            }
-                            contentItem: MaterialSymbol {
-                                anchors.centerIn: parent
-                                horizontalAlignment: Text.AlignHCenter
-                                text: "delete_forever"
-                                iconSize: Appearance.font.pixelSize.larger
-                                color: Appearance.colors.colOnLayer1
-                            }
+                    }
+                    TodoItemActionButton {
+                        Layout.fillWidth: false
+                        Layout.rightMargin: 4
+                        onClicked: {
+                            Todo.deleteItem(todoItem.modelData.originalIndex);
+                        }
+                        contentItem: MaterialSymbol {
+                            anchors.centerIn: parent
+                            horizontalAlignment: Text.AlignHCenter
+                            text: "delete_forever"
+                            iconSize: Appearance.font.pixelSize.larger
+                            color: Appearance.colors.colOnLayer1
                         }
                     }
                 }

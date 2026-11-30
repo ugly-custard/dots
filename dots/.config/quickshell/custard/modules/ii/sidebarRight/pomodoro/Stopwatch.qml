@@ -157,51 +157,25 @@ Item {
             anchors {
                 horizontalCenter: parent.horizontalCenter
                 bottom: parent.bottom
-                bottomMargin: 6
+                bottomMargin: 12
             }
-            spacing: 4
+            spacing: 8
 
-            RippleButton {
-                Layout.preferredHeight: 35
-                Layout.preferredWidth: 90
-                font.pixelSize: Appearance.font.pixelSize.larger
-
-                onClicked: {
-                    TimerService.toggleStopwatch()
-                }
-
-                colBackground: TimerService.stopwatchRunning ? Appearance.colors.colSecondaryContainer : Appearance.colors.colPrimary 
-                colBackgroundHover: TimerService.stopwatchRunning ? Appearance.colors.colSecondaryContainerHover : Appearance.colors.colPrimaryHover 
-                colRipple: TimerService.stopwatchRunning ? Appearance.colors.colSecondaryContainerActive : Appearance.colors.colPrimaryActive 
-
-                contentItem: StyledText {
-                    horizontalAlignment: Text.AlignHCenter
-                    color: TimerService.stopwatchRunning ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnPrimary
-                    text: TimerService.stopwatchRunning ? Translation.tr("Pause") : TimerService.stopwatchTime === 0 ? Translation.tr("Start") : Translation.tr("Resume")
-                }
+            DialogButton {
+                confirm: true
+                buttonText: TimerService.stopwatchRunning ? Translation.tr("Pause") : TimerService.stopwatchTime === 0 ? Translation.tr("Start") : Translation.tr("Resume")
+                onClicked: TimerService.toggleStopwatch()
             }
 
-            RippleButton {
-                implicitHeight: 35
-                implicitWidth: 90
-                font.pixelSize: Appearance.font.pixelSize.larger
-
-                onClicked: {
-                    if (TimerService.stopwatchRunning) 
-                        TimerService.stopwatchRecordLap()
-                    else 
-                        TimerService.stopwatchReset()
-                }
+            DialogButton {
+                outlined: true
+                buttonText: TimerService.stopwatchRunning ? Translation.tr("Lap") : Translation.tr("Reset")
                 enabled: TimerService.stopwatchTime > 0 || Persistent.states.timer.stopwatch.laps.length > 0
-
-                colBackground: TimerService.stopwatchRunning ? Appearance.colors.colLayer2 : Appearance.colors.colErrorContainer
-                colBackgroundHover: TimerService.stopwatchRunning ? Appearance.colors.colLayer2Hover : Appearance.colors.colErrorContainerHover
-                colRipple: TimerService.stopwatchRunning ? Appearance.colors.colLayer2Active : Appearance.colors.colErrorContainerActive
-
-                contentItem: StyledText {
-                    horizontalAlignment: Text.AlignHCenter
-                    text: TimerService.stopwatchRunning ? Translation.tr("Lap") : Translation.tr("Reset")
-                    color: TimerService.stopwatchRunning ? Appearance.colors.colOnLayer2 : Appearance.colors.colOnErrorContainer
+                onClicked: {
+                    if (TimerService.stopwatchRunning)
+                        TimerService.stopwatchRecordLap()
+                    else
+                        TimerService.stopwatchReset()
                 }
             }
         }
