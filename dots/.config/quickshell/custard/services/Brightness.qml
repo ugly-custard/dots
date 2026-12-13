@@ -118,7 +118,8 @@ Singleton {
             }
         }
         onMultipliedBrightnessChanged: {
-            if (monitor.animationEnabled) syncBrightness();
+            if (!monitor.ready) return;
+            if (monitor.animateChanges) syncBrightness();
             else setTimer.restart();
         }
 
