@@ -10,7 +10,7 @@ hl.window_rule({ match = { class = "^(Postman)$" }, workspace = "5" })
 hl.window_rule({ match = { initial_title = "^(ONLYOFFICE Desktop Editors)$" }, workspace = "5" })
 hl.window_rule({ match = { initial_class = "^(vesktop)$" }, workspace = "6" })
 hl.window_rule({ match = { title = "^(osu!)$" }, workspace = "7" })
-hl.window_rule({ match = { class = "^(YouTube Music)$" }, workspace = "special:music" })
+hl.window_rule({ match = { class = "^(limusic-app)$" }, workspace = "special:music" })
 
 -- Disable blur for xwayland context menus
 hl.window_rule({ match = { class = "^()$", title = "^()$" }, no_blur = true })
@@ -108,12 +108,19 @@ hl.window_rule({ match = { class = "^(steam_app).*" }, immediate = true })
 hl.window_rule({ match = { float = 0 }, no_shadow = true })
 
 -- ######## Workspace rules ########
-hl.workspace_rule({ workspace = "special:scratchpad", on_created_empty = "kitty", gaps_out = 30 })
-hl.workspace_rule({
-    workspace = "special:music",
-    on_created_empty = "youtube-music --enable-features=UseOzonePlatform --enable-features=WaylandWindowDecorations --ozone-platform=wayland",
-    gaps_out = 80,
-})
+hl.workspace_rule({ workspace = "special:scratchpad", gaps_out = 30 })
+hl.workspace_rule({ workspace = "special:music", gaps_out = 80 })
+
+local on_created_empty = {
+	["special:scratchpad"] = "kitty",
+	["special:music"] = "limusic-app",
+}
+hl.on("workspace.created", function(ws)
+	local cmd = on_created_empty[ws.name]
+	if cmd and ws.is_empty then
+		hl.exec_cmd(cmd, { workspace = ws.name .. " silent" })
+	end
+end)
 hl.workspace_rule({ workspace = "1", layout = "scrolling" })
 hl.workspace_rule({ workspace = "special:scratchpad", layout = "scrolling" })
 
