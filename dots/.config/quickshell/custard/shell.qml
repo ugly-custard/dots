@@ -22,6 +22,7 @@ ShellRoot {
     // Keep the recorder service alive: its replay daemon, IPC handler and
     // global shortcuts must exist even before any UI references it.
     readonly property var _screenRecord: ScreenRecord
+    readonly property var _gameDetector: Config.ready && WM.compositor === "hyprland" ? GameDetector : null
 
     Process {
         id: autostartProc

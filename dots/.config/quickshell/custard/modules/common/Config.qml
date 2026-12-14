@@ -877,6 +877,14 @@ Singleton {
                 }
             }
 
+            property JsonObject gameDetector: JsonObject {
+                property bool enable: true
+                property bool useGpuHeuristic: true
+                // Drive HyprlandConfig game mode automatically while a game is focused.
+                property bool autoGameMode: false
+                property var extraClasses: []
+            }
+
             property JsonObject accounts: JsonObject {
                 property JsonObject proton: JsonObject {
                     property JsonObject vpn: JsonObject {
