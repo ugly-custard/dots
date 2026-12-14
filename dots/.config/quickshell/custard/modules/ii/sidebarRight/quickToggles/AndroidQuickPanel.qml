@@ -90,12 +90,6 @@ AbstractQuickPanel {
                     id: toggleRow
                     required property int index
                     property var rowData: root.toggleRows[index]
-                    property int startingIndex: {
-                        const rows = root.toggleRows;
-                        let sum = 0;
-                        for (let i = 0; i < index; i++) sum += rows[i].length;
-                        return sum;
-                    }
                     spacing: root.spacing
 
                     Repeater {
@@ -104,7 +98,6 @@ AbstractQuickPanel {
                             objectProp: "type"
                         }
                         delegate: AndroidToggleDelegateChooser {
-                            startingIndex: toggleRow.startingIndex
                             editMode: root.editMode
                             gridRef: usedRows
                             dropIndicatorRef: dropIndicator
@@ -162,7 +155,6 @@ AbstractQuickPanel {
                                 objectProp: "type"
                             }
                             delegate: AndroidToggleDelegateChooser {
-                                startingIndex: -1
                                 editMode: root.editMode
                                 isUnused: true
                                 baseCellWidth: root.baseCellWidth

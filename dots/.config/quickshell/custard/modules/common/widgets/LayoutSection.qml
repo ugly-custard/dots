@@ -2,6 +2,7 @@ import qs.modules.common
 import qs.modules.common.widgets
 import qs.services
 import qs.modules.common.functions
+import "../functions/layout_ops.js" as LayoutOps
 import QtQuick
 import QtQuick.Layouts
 
@@ -23,9 +24,8 @@ ContentSubsection {
 
     function computeReflow(draggedIndex, targetIndex) {
         const count = itemRepeater.count
-        const order = []
-        for (let k = 0; k < count; k++) if (k !== draggedIndex) order.push(k)
-        order.splice(targetIndex, 0, draggedIndex)
+        const order = Array.from({ length: count }, (_, k) => k)
+        LayoutOps.moveInPlace(order, draggedIndex, targetIndex)
 
         const flowWidth = itemFlow.width
         const gap = itemFlow.spacing
@@ -153,23 +153,13 @@ ContentSubsection {
                             target: null
 
                             function findNewIndex(dragX, dragY) {
-                                let newIndex = index
-                                let minDist = Infinity
-
+                                const centres = []
                                 for (let i = 0; i < itemRepeater.count; i++) {
-                                    if (i === index) continue
-                                    const child = itemRepeater.itemAt(i)
-                                    if (!child) continue
-                                    const childCenter = itemFlow.mapToItem(null, child.x + child.width / 2, child.y + child.height / 2)
-                                    const dx = dragX - childCenter.x
-                                    const dy = dragY - childCenter.y
-                                    const dist = Math.sqrt(dx * dx + dy * dy)
-                                    if (dist < minDist) {
-                                        minDist = dist
-                                        newIndex = i
-                                    }
+                                    const child = i === index ? null : itemRepeater.itemAt(i)
+                                    centres.push(child ? itemFlow.mapToItem(null, child.x + child.width / 2, child.y + child.height / 2) : null)
                                 }
-                                return newIndex
+                                const nearest = LayoutOps.indexAt(centres, { x: dragX, y: dragY }, null)
+                                return nearest === -1 ? index : nearest
                             }
 
                             onActiveChanged: {
@@ -199,10 +189,7 @@ ContentSubsection {
                                 const sceneBefore = chip.mapToItem(null, 0, 0)
                                 chip.dragOffsetX = 0
                                 chip.dragOffsetY = 0
-                                let list = root.layout.slice()
-                                const item = list.splice(index, 1)[0]
-                                list.splice(newIndex, 0, item)
-                                root.onUpdate(list)
+                                root.onUpdate(LayoutOps.move(root.layout, index, newIndex))
                                 itemRepeater.itemAt(newIndex)?.startSettle(sceneBefore)
                             }
 
@@ -232,9 +219,7 @@ ContentSubsection {
                         }
 
                         onClicked: {
-                            let list = root.layout.slice()
-                            list.splice(index, 1)
-                            root.onUpdate(list)
+                            root.onUpdate(LayoutOps.remove(root.layout, index))
                         }
                     }
                 }

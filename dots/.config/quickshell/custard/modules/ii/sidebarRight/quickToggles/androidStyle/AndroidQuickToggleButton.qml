@@ -5,12 +5,12 @@ import qs.services
 import qs.modules.common
 import qs.modules.common.models.quickToggles
 import qs.modules.common.functions
+import "../../../../common/functions/layout_ops.js" as LayoutOps
 import qs.modules.common.widgets
 
 GroupButton {
     id: root
     
-    required property int buttonIndex
     required property var buttonData
     required property bool expandedSize
     required property real baseCellWidth
@@ -255,11 +255,8 @@ GroupButton {
                     const sibType = nearest.buttonData.type;
                     const myIdx = toggleList.findIndex(t => t.type === myType);
                     const sibIdx = toggleList.findIndex(t => t.type === sibType);
-                    if (myIdx !== -1 && sibIdx !== -1 && myIdx !== sibIdx) {
-                        const temp = toggleList[myIdx];
-                        toggleList[myIdx] = toggleList[sibIdx];
-                        toggleList[sibIdx] = temp;
-                    }
+                    if (myIdx !== -1 && sibIdx !== -1 && myIdx !== sibIdx)
+                        LayoutOps.moveInPlace(toggleList, myIdx, sibIdx);
                 }
                 settleSettleTimer.restart();
             }
@@ -361,7 +358,7 @@ GroupButton {
                 const toggleList = Config.options.sidebar.quickToggles.android.toggles;
                 const buttonType = root.buttonData.type;
                 const idx = toggleList.findIndex(t => t.type === buttonType);
-                if (idx !== -1) toggleList.splice(idx, 1);
+                LayoutOps.removeInPlace(toggleList, idx);
             }
         }
     }

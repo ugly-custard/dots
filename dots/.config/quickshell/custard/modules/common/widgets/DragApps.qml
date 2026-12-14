@@ -3,6 +3,7 @@ import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
 import qs.modules.common.functions
+import "../functions/layout_ops.js" as LayoutOps
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Effects
@@ -51,15 +52,8 @@ Item {
         return DockStyle.vertical ? point.y : point.x
     }
 
-    function swapSlots(fromPos, toPos) {
-        if (fromPos === toPos) return
-        if (fromPos < 0 || fromPos >= _workOrder.length) return
-        if (toPos   < 0 || toPos   >= _workOrder.length) return
-        let arr = _workOrder.slice()
-        let tmp = arr[fromPos]
-        arr[fromPos] = arr[toPos]
-        arr[toPos]   = tmp
-        _workOrder = arr
+    function moveSlot(fromPos, toPos) {
+        _workOrder = LayoutOps.move(_workOrder, fromPos, toPos)
     }
 
     function commitOrder() {
@@ -220,30 +214,24 @@ Item {
                     const currentVisualIdx = root.activeDragVisualIndex
                     if (currentVisualIdx < 0) return
 
-                    const dragX = DockStyle.vertical ? dragHandler.centroid.scenePosition.y : dragHandler.centroid.scenePosition.x
-                    let minDist    = Infinity
-                    let nearestIdx = currentVisualIdx
-
+                    const scenePos = dragHandler.centroid.scenePosition
+                    const dragX = DockStyle.vertical ? scenePos.y : scenePos.x
+                    const centres = []
                     for (let i = 0; i < slotRepeater.count; i++) {
-                        if (i === currentVisualIdx) continue
-                        const child = slotRepeater.itemAt(i)
-                        if (!child) continue
-                        const cc   = child.mapToItem(null, child.width / 2, child.height / 2)
-                        const dist = Math.abs(dragX - (DockStyle.vertical ? cc.y : cc.x))
-                        if (dist < minDist) { minDist = dist; nearestIdx = i }
+                        const child = i === currentVisualIdx ? null : slotRepeater.itemAt(i)
+                        centres.push(child ? child.mapToItem(null, child.width / 2, child.height / 2) : null)
                     }
+                    const nearestIdx = LayoutOps.indexAt(centres, scenePos, DockStyle.vertical ? "y" : "x")
 
-                    if (nearestIdx !== currentVisualIdx) {
-                        const neighbor = slotRepeater.itemAt(nearestIdx)
-                        if (!neighbor) return
-                        const nc = neighbor.mapToItem(null, neighbor.width / 2, neighbor.height / 2)
+                    if (nearestIdx >= 0 && nearestIdx !== currentVisualIdx) {
+                        const nc = centres[nearestIdx]
                         const ncAxis = DockStyle.vertical ? nc.y : nc.x
                         const shouldSwap = (nearestIdx > currentVisualIdx)
                             ? (dragX >= ncAxis)
                             : (dragX <= ncAxis)
 
                         if (shouldSwap) {
-                            root.swapSlots(currentVisualIdx, nearestIdx)
+                            root.moveSlot(currentVisualIdx, nearestIdx)
                             root.activeDragVisualIndex = nearestIdx
                         }
                     }

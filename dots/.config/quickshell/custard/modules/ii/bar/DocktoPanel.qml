@@ -3,6 +3,7 @@ import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
 import qs.modules.common.functions
+import "../../common/functions/layout_ops.js" as LayoutOps
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Effects
@@ -120,19 +121,8 @@ Item {
         var src = dragSourceIndex
         var tgt = _dragTargetIndex
 
-        if (dragging &&
-            src >= 0 &&
-            tgt >= 0 &&
-            src < _workOrder.length &&
-            tgt < _workOrder.length &&
-            src !== tgt) {
-
-            var arr = _workOrder.slice()
-
-            var item = arr[src]
-            arr.splice(src, 1)
-            arr.splice(tgt, 0, item)
-
+        if (dragging && src !== tgt) {
+            const arr = LayoutOps.move(_workOrder, src, tgt)
             _workOrder = arr
             Config.options.dock.pinnedApps = arr
         }
