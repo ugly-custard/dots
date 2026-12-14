@@ -56,9 +56,12 @@ Scope {
             readonly property bool isOpen: GlobalStates.sessionOpen && root.activeWindow === sessionRoot
             // Outlives isOpen by the exit fade; the exit's `finished` clears it.
             property bool reallyOpen: false
+            property bool rebootPickerOpen: false
 
             function open() {
                 sessionRoot.reallyOpen = true;
+                sessionRoot.rebootPickerOpen = false;
+                EfiBoot.refresh();
                 // A window mapped at boot has no focus item; without this every key is dropped.
                 sessionLock.forceActiveFocus();
                 // Park-then-enter: the grid is persistent, so after the first
@@ -159,6 +162,7 @@ Scope {
             ColumnLayout { // Content column
                 id: contentColumn
                 anchors.centerIn: parent
+                height: Math.min(implicitHeight, sessionRoot.height - 2 * (warnings.implicitHeight + 16))
                 spacing: 15
                 visible: sessionRoot.reallyOpen
                 opacity: sessionRoot.openProgress
@@ -300,21 +304,118 @@ Scope {
                             sessionRoot.hide();
                         }
                         KeyNavigation.left: sessionShutdown
+                        KeyNavigation.right: sessionRebootInto
                         KeyNavigation.up: sessionTaskManager
+                    }
+                    SessionActionButton {
+                        id: sessionRebootInto
+                        // Only meaningful with an actual choice of firmware entries.
+                        visible: EfiBoot.entries.length > 1
+                        buttonIcon: "alt_route"
+                        buttonText: Translation.tr("Reboot into...")
+                        onClicked: {
+                            sessionRoot.rebootPickerOpen = !sessionRoot.rebootPickerOpen;
+                        }
+                        KeyNavigation.left: sessionReboot
+                        KeyNavigation.up: sessionFirmwareReboot
+                        KeyNavigation.down: sessionRoot.rebootPickerOpen ? efiEntryRepeater.itemAt(0) : null
+                    }
+                }
+
+                // Firmware boot entries (BootNext + reboot, via EfiBoot): picking
+                // one authenticates via polkit first, then reboots into that OS.
+                Flickable {
+                    id: picker
+                    Layout.alignment: Qt.AlignHCenter
+                    Layout.preferredWidth: sessionGrid.width
+                    Layout.fillHeight: true
+                    Layout.minimumHeight: 0
+                    implicitHeight: contentHeight
+                    contentHeight: efiEntries.height
+                    visible: sessionRoot.rebootPickerOpen
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+                    ScrollBar.vertical: ScrollBar {}
+                    onVisibleChanged: if (visible) contentY = 0
+
+                    Column {
+                        id: efiEntries
+                        width: picker.width
+                        spacing: 10
+
+                        Repeater {
+                            id: efiEntryRepeater
+                            model: EfiBoot.entries
+                            delegate: efiDelegate
+                        }
+                    }
+
+                    Component {
+                        id: efiDelegate
+                        RippleButton {
+                            id: efiEntryButton
+                            required property var modelData
+                            required property int index
+                            width: efiEntries.width
+                            implicitHeight: 44
+                            onActiveFocusChanged: {
+                                if (!activeFocus) return;
+                                if (y < picker.contentY) picker.contentY = y;
+                                else if (y + height > picker.contentY + picker.height)
+                                    picker.contentY = y + height - picker.height;
+                            }
+                            buttonRadius: height / 2
+                            colBackground: activeFocus ? Appearance.colors.colPrimary : Appearance.colors.colSecondaryContainer
+                            colBackgroundHover: colBackground
+                            colRipple: Appearance.colors.colPrimaryActive
+                            // Pointer and keyboard focus agree, like SessionActionButton.
+                            onHoveredChanged: if (hovered) forceActiveFocus()
+
+                            function activate() {
+                                sessionRoot.hide();
+                                EfiBoot.rebootInto(efiEntryButton.modelData.num, efiEntryButton.modelData.label);
+                            }
+                            onClicked: activate()
+                            Keys.onPressed: event => {
+                                if (!event.isAutoRepeat && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)) {
+                                    efiEntryButton.activate();
+                                    event.accepted = true;
+                                }
+                            }
+                            KeyNavigation.up: efiEntryButton.index > 0
+                                ? efiEntryRepeater.itemAt(efiEntryButton.index - 1) : sessionRebootInto
+                            KeyNavigation.down: efiEntryRepeater.itemAt(efiEntryButton.index + 1)
+
+                            contentItem: RowLayout {
+                                anchors.fill: parent
+                                spacing: 10
+                                MaterialSymbol {
+                                    Layout.leftMargin: 16
+                                    text: efiEntryButton.modelData.current ? "radio_button_checked" : "restart_alt"
+                                    iconSize: Appearance.font.pixelSize.large
+                                    color: efiEntryButton.activeFocus ? Appearance.m3colors.m3onPrimary : Appearance.colors.colOnSecondaryContainer
+                                }
+                                StyledText {
+                                    Layout.fillWidth: true
+                                    elide: Text.ElideRight
+                                    text: efiEntryButton.modelData.label
+                                    color: efiEntryButton.activeFocus ? Appearance.m3colors.m3onPrimary : Appearance.colors.colOnSecondaryContainer
+                                }
+                            }
+                        }
                     }
                 }
 
                 DescriptionLabel {
                     Layout.alignment: Qt.AlignHCenter
-                    // Bound to `focus` itself, the same flag that highlights the
-                    // button. A copy written from onFocusChanged went stale: the
-                    // persistent window keeps Lock's `focus` across closes, so
-                    // re-focusing it on open changed nothing and never fired.
+                    // Bound to `focus` itself: a copy written from onFocusChanged
+                    // went stale because the persistent window keeps focus across closes.
                     text: Array.prototype.find.call(sessionGrid.children, button => button.focus)?.buttonText ?? ""
                 }
             }
 
             ColumnLayout {
+                id: warnings
                 anchors {
                     top: contentColumn.bottom
                     topMargin: 10
