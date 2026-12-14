@@ -827,6 +827,30 @@ ContentPage {
                         onCheckedChanged: { Config.options.bar.resources.alwaysShowSwap = checked }
                     }
                 }
+                ConfigRow {
+                    uniform: true
+                    ConfigSwitch {
+                        buttonIcon: "monitor"
+                        text: Translation.tr("GPU")
+                        checked: Config.options.bar.resources.alwaysShowGpu
+                        onCheckedChanged: { Config.options.bar.resources.alwaysShowGpu = checked }
+                    }
+                    ConfigSwitch {
+                        buttonIcon: "thermostat"
+                        text: Translation.tr("GPU Temperature")
+                        checked: Config.options.bar.resources.alwaysShowGpuTemp
+                        onCheckedChanged: { Config.options.bar.resources.alwaysShowGpuTemp = checked }
+                    }
+                }
+                ConfigRow {
+                    uniform: true
+                    ConfigSwitch {
+                        buttonIcon: "memory"
+                        text: Translation.tr("VRAM")
+                        checked: Config.options.bar.resources.alwaysShowVram
+                        onCheckedChanged: { Config.options.bar.resources.alwaysShowVram = checked }
+                    }
+                }
                 ConfigSelectionArray {
                     text: Translation.tr("Style")
                     icon: "style"

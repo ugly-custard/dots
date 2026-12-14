@@ -10,7 +10,6 @@ BarWidgetSwitcherArea {
     id: root
     property color contentColor: Appearance.colors.colOnSecondaryContainer
     property bool contentColorOverridden: false
-    property bool alwaysShowAllResources: false
     horizontalExtraPadding: 12
     leftExtraPadding: Config.options.bar.resources.style === "text" ? 4 : 0
 
@@ -66,6 +65,35 @@ BarWidgetSwitcherArea {
                 Layout.leftMargin: shown ? 6 : 0
                 warningThreshold: Config.options.bar.resources.swapWarningThreshold
             }
+            Resource {
+                contentColor: root.contentColor
+                contentColorOverridden: root.contentColorOverridden
+                iconName: "monitor"
+                label: "GPU"
+                shown: Config.options.bar.resources.alwaysShowGpu && ResourceUsage.gpuUsageAvailable
+                percentage: ResourceUsage.gpuUsage
+                Layout.leftMargin: shown ? 6 : 0
+                warningThreshold: Config.options.bar.resources.gpuWarningThreshold
+            }
+            Resource {
+                contentColor: root.contentColor
+                contentColorOverridden: root.contentColorOverridden
+                iconName: "thermostat"
+                label: "GTMP"
+                shown: Config.options.bar.resources.alwaysShowGpuTemp && ResourceUsage.gpuTempAvailable
+                percentage: ResourceUsage.gpuTemp / 100
+                Layout.leftMargin: shown ? 6 : 0
+            }
+            Resource {
+                contentColor: root.contentColor
+                contentColorOverridden: root.contentColorOverridden
+                iconName: "memory"
+                label: "VRAM"
+                shown: Config.options.bar.resources.alwaysShowVram && ResourceUsage.vramAvailable
+                percentage: ResourceUsage.vramUsedPercentage
+                Layout.leftMargin: shown ? 6 : 0
+                warningThreshold: Config.options.bar.resources.vramWarningThreshold
+            }
         }
     }
 
@@ -118,6 +146,35 @@ BarWidgetSwitcherArea {
                 percentage: ResourceUsage.swapUsedPercentage
                 Layout.leftMargin: shown ? 6 : 0
                 warningThreshold: Config.options.bar.resources.swapWarningThreshold
+            }
+            Resource {
+                contentColor: root.contentColor
+                contentColorOverridden: root.contentColorOverridden
+                iconName: "monitor"
+                label: "GPU"
+                shown: Config.options.bar.resources.alwaysShowGpu && ResourceUsage.gpuUsageAvailable
+                percentage: ResourceUsage.gpuUsage
+                Layout.leftMargin: shown ? 6 : 0
+                warningThreshold: Config.options.bar.resources.gpuWarningThreshold
+            }
+            Resource {
+                contentColor: root.contentColor
+                contentColorOverridden: root.contentColorOverridden
+                iconName: "thermostat"
+                label: "GTMP"
+                shown: Config.options.bar.resources.alwaysShowGpuTemp && ResourceUsage.gpuTempAvailable
+                percentage: ResourceUsage.gpuTemp / 100
+                Layout.leftMargin: shown ? 6 : 0
+            }
+            Resource {
+                contentColor: root.contentColor
+                contentColorOverridden: root.contentColorOverridden
+                iconName: "memory"
+                label: "VRAM"
+                shown: Config.options.bar.resources.alwaysShowVram && ResourceUsage.vramAvailable
+                percentage: ResourceUsage.vramUsedPercentage
+                Layout.leftMargin: shown ? 6 : 0
+                warningThreshold: Config.options.bar.resources.vramWarningThreshold
             }
         }
     }
@@ -178,6 +235,38 @@ BarWidgetSwitcherArea {
                 percentage: ResourceUsage.swapUsedPercentage
                 warningThreshold: Config.options.bar.resources.swapWarningThreshold
             }
+            Resource {
+                contentColor: root.contentColor
+                contentColorOverridden: root.contentColorOverridden
+                Layout.alignment: Qt.AlignHCenter
+                iconName: "monitor"
+                label: "GPU"
+                vertical: true
+                visible: Config.options.bar.resources.alwaysShowGpu && ResourceUsage.gpuUsageAvailable
+                percentage: ResourceUsage.gpuUsage
+                warningThreshold: Config.options.bar.resources.gpuWarningThreshold
+            }
+            Resource {
+                contentColor: root.contentColor
+                contentColorOverridden: root.contentColorOverridden
+                Layout.alignment: Qt.AlignHCenter
+                iconName: "thermostat"
+                label: "GTMP"
+                vertical: true
+                visible: Config.options.bar.resources.alwaysShowGpuTemp && ResourceUsage.gpuTempAvailable
+                percentage: ResourceUsage.gpuTemp / 100
+            }
+            Resource {
+                contentColor: root.contentColor
+                contentColorOverridden: root.contentColorOverridden
+                Layout.alignment: Qt.AlignHCenter
+                iconName: "memory"
+                label: "VRAM"
+                vertical: true
+                visible: Config.options.bar.resources.alwaysShowVram && ResourceUsage.vramAvailable
+                percentage: ResourceUsage.vramUsedPercentage
+                warningThreshold: Config.options.bar.resources.vramWarningThreshold
+            }
         }
     }
 
@@ -236,6 +325,38 @@ BarWidgetSwitcherArea {
                 visible: Config.options.bar.resources.alwaysShowSwap
                 percentage: ResourceUsage.swapUsedPercentage
                 warningThreshold: Config.options.bar.resources.swapWarningThreshold
+            }
+            Resource {
+                contentColor: root.contentColor
+                contentColorOverridden: root.contentColorOverridden
+                Layout.alignment: Qt.AlignHCenter
+                iconName: "monitor"
+                label: "GPU"
+                vertical: true
+                visible: Config.options.bar.resources.alwaysShowGpu && ResourceUsage.gpuUsageAvailable
+                percentage: ResourceUsage.gpuUsage
+                warningThreshold: Config.options.bar.resources.gpuWarningThreshold
+            }
+            Resource {
+                contentColor: root.contentColor
+                contentColorOverridden: root.contentColorOverridden
+                Layout.alignment: Qt.AlignHCenter
+                iconName: "thermostat"
+                label: "GTMP"
+                vertical: true
+                visible: Config.options.bar.resources.alwaysShowGpuTemp && ResourceUsage.gpuTempAvailable
+                percentage: ResourceUsage.gpuTemp / 100
+            }
+            Resource {
+                contentColor: root.contentColor
+                contentColorOverridden: root.contentColorOverridden
+                Layout.alignment: Qt.AlignHCenter
+                iconName: "memory"
+                label: "VRAM"
+                vertical: true
+                visible: Config.options.bar.resources.alwaysShowVram && ResourceUsage.vramAvailable
+                percentage: ResourceUsage.vramUsedPercentage
+                warningThreshold: Config.options.bar.resources.vramWarningThreshold
             }
         }
     }
