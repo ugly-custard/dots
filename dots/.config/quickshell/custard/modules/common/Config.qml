@@ -908,6 +908,11 @@ Singleton {
             property JsonObject osk: JsonObject {
                 property string layout: "qwerty_full"
                 property bool pinnedOnStartup: false
+                // Light OSK keys while the physical key is held (KeyMonitor).
+                property bool showPhysicalKeys: true
+                // Keycast OSD: show recent key combos on screen (for streams/
+                // screencasts). Runs the evdev reader outside the OSK too.
+                property bool keycastEnable: false
             }
 
             property JsonObject overlay: JsonObject {

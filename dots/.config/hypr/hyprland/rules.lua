@@ -279,6 +279,8 @@ hl.layer_rule({ match = { namespace = "quickshell:screenframe" }, blur = false }
 -- the overview itself). See WindowBlurRegion in OnScreenDisplay.qml /
 -- Overview.qml.
 hl.layer_rule({ match = { namespace = "quickshell:onScreenDisplay" }, blur = false })
+hl.layer_rule({ match = { namespace = "quickshell:keycast" }, no_anim = true })
+hl.layer_rule({ match = { namespace = "quickshell:keycast" }, blur = false })
 hl.layer_rule({ match = { namespace = "quickshell:overview" }, blur = false })
 -- Notification popups: each card carries its own shadow, so the whole-surface
 -- blur frosted every one of them. The shell publishes a region per card

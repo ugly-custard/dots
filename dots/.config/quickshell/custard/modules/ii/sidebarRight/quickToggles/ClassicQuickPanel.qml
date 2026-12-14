@@ -37,5 +37,6 @@ AbstractQuickPanel {
         EasyEffectsToggle {}
         CloudflareWarp {}
         ProtonVpnButton {}
+        KeycastButton {}
     }
 }

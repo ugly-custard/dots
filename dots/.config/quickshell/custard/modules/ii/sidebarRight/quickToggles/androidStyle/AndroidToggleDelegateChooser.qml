@@ -320,6 +320,21 @@ DelegateChooser {
         isUnused: root.isUnused
     } }
 
+    DelegateChoice { roleValue: "keycast"; AndroidKeycastToggle {
+        required property int index
+        required property var modelData
+        buttonData: modelData
+        editMode: root.editMode
+        gridRef: root.gridRef
+        expandedSize: modelData.size > 1
+        baseCellWidth: root.baseCellWidth
+        baseCellHeight: root.baseCellHeight
+        cellSpacing: root.spacing
+        cellSize: modelData.size
+        dropIndicatorRef: root.dropIndicatorRef
+        isUnused: root.isUnused
+    } }
+
     DelegateChoice { roleValue: "phoneConnect"; AndroidPhoneConnectToggle {
         required property int index
         required property var modelData
