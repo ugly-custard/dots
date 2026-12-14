@@ -168,13 +168,19 @@ Singleton {
         updatePublicIp.running = true;
     }
 
+    // Consumers (e.g. ProtonVpn) debounce a refresh off this instead of polling.
+    signal monitorEvent()
+
     Process {
         id: subscriber
         running: true
         // setpriv: Quickshell doesn't reap children when it's killed.
         command: ["setpriv", "--pdeathsig", "TERM", "--", "nmcli", "monitor"]
         stdout: SplitParser {
-            onRead: root.update()
+            onRead: {
+                root.update();
+                root.monitorEvent();
+            }
         }
     }
 

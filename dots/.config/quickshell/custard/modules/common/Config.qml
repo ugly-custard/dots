@@ -872,6 +872,17 @@ Singleton {
                 }
             }
 
+            property JsonObject accounts: JsonObject {
+                property JsonObject proton: JsonObject {
+                    property JsonObject vpn: JsonObject {
+                        property bool enable: true
+                        // Each status read spawns the Python helper (~0.5 s), so
+                        // this only ticks while the quick panel is open.
+                        property int pollInterval: 60000 // ms
+                    }
+                }
+            }
+
             property JsonObject notifications: JsonObject {
                 property int timeout: 7000
                 property string position: "top_right"

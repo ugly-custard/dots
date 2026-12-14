@@ -36,5 +36,6 @@ AbstractQuickPanel {
         IdleInhibitor {}
         EasyEffectsToggle {}
         CloudflareWarp {}
+        ProtonVpnButton {}
     }
 }
