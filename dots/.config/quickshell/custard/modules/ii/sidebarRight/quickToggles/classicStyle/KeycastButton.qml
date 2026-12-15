@@ -6,7 +6,7 @@ import qs.services
 QuickToggleButton {
     id: root
     toggled: Config.options.osk.keycastEnable
-    buttonIcon: "keyboard"
+    buttonIcon: "keyboard_keys"
     onClicked: Config.options.osk.keycastEnable = !Config.options.osk.keycastEnable
 
     StyledToolTip {
