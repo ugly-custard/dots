@@ -13,6 +13,5 @@ Rectangle {
     signal openNightLightDialog()
     signal openWifiDialog()
     signal openVpnDialog()
-    signal openTailscaleDialog()
     signal openPhoneTab()
 }

@@ -35,7 +35,6 @@ Singleton {
     readonly property bool available: root.enableService && root.installed && root.loggedIn
     readonly property bool connected: root.available && root.state === "Connected"
     readonly property bool transitioning: root.busy || root.state === "Connecting" || root.state === "Disconnecting"
-    readonly property string materialSymbol: root.connected ? "vpn_lock" : "vpn_key_off"
 
     function lastJson(text) {
         try { return JSON.parse(String(text).trim().split("\n").pop()); } catch (e) { return null; }

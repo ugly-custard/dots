@@ -22,7 +22,6 @@ DelegateChooser {
     signal openNightLightDialog()
     signal openWifiDialog()
     signal openVpnDialog()
-    signal openTailscaleDialog()
     signal openPhoneTab()
 
     role: "type"
@@ -75,20 +74,6 @@ DelegateChooser {
         onOpenMenu: root.openBluetoothDialog()
     } }
 
-    DelegateChoice { roleValue: "cloudflareWarp"; AndroidCloudflareWarpToggle {
-        required property int index
-        required property var modelData
-        buttonData: modelData
-        editMode: root.editMode
-        gridRef: root.gridRef
-        expandedSize: modelData.size > 1
-        baseCellWidth: root.baseCellWidth
-        baseCellHeight: root.baseCellHeight
-        cellSpacing: root.spacing
-        cellSize: modelData.size
-        dropIndicatorRef: root.dropIndicatorRef
-        isUnused: root.isUnused
-    } }
 
     DelegateChoice { roleValue: "colorPicker"; AndroidColorPickerToggle {
         required property int index
@@ -289,36 +274,7 @@ DelegateChooser {
         onOpenMenu: root.openVpnDialog()
     } }
 
-    DelegateChoice { roleValue: "tailscale"; AndroidTailscaleToggle {
-        required property int index
-        required property var modelData
-        buttonData: modelData
-        editMode: root.editMode
-        gridRef: root.gridRef
-        expandedSize: modelData.size > 1
-        baseCellWidth: root.baseCellWidth
-        baseCellHeight: root.baseCellHeight
-        cellSpacing: root.spacing
-        cellSize: modelData.size
-        dropIndicatorRef: root.dropIndicatorRef
-        isUnused: root.isUnused
-        onOpenMenu: root.openTailscaleDialog()
-    } }
 
-    DelegateChoice { roleValue: "protonVpn"; AndroidProtonVpnToggle {
-        required property int index
-        required property var modelData
-        buttonData: modelData
-        editMode: root.editMode
-        gridRef: root.gridRef
-        expandedSize: modelData.size > 1
-        baseCellWidth: root.baseCellWidth
-        baseCellHeight: root.baseCellHeight
-        cellSpacing: root.spacing
-        cellSize: modelData.size
-        dropIndicatorRef: root.dropIndicatorRef
-        isUnused: root.isUnused
-    } }
 
     DelegateChoice { roleValue: "keycast"; AndroidKeycastToggle {
         required property int index

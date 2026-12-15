@@ -10,10 +10,11 @@ DialogListItem {
     property bool confirmingDelete: false
 
     readonly property bool isActive: Vpn.activeUuids.includes(profile.uuid)
+    signal connectRequested()
 
     active: isActive
     enabled: !Vpn.busy
-    onClicked: if (!confirmingDelete) Vpn.connectTo(profile.uuid)
+    onClicked: if (!confirmingDelete) { if (!isActive) root.connectRequested(); Vpn.connectTo(profile.uuid); }
 
     contentItem: RowLayout {
         anchors {
@@ -26,7 +27,7 @@ DialogListItem {
         spacing: 12
 
         MaterialSymbol {
-            text: root.isActive ? "vpn_lock" : "vpn_key"
+            text: "vpn_key"
             iconSize: Appearance.font.pixelSize.huge
             color: root.colText
         }

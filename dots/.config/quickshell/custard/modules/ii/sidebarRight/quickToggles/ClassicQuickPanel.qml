@@ -35,8 +35,9 @@ AbstractQuickPanel {
         GameMode {}
         IdleInhibitor {}
         EasyEffectsToggle {}
-        CloudflareWarp {}
-        ProtonVpnButton {}
+        VpnButton {
+            onOpenMenu: root.openVpnDialog()
+        }
         KeycastButton {}
     }
 }
