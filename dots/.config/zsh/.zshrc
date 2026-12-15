@@ -40,5 +40,5 @@ __fastfetch_once() { fastfetch; add-zsh-hook -d precmd __fastfetch_once; }
 add-zsh-hook precmd __fastfetch_once
 
 #eval "$(thefuck --alias)"
-eval "$(zoxide init zsh)"
+eval "$(zoxide init zsh --cmd cd)"
 eval "$(starship init zsh)"
