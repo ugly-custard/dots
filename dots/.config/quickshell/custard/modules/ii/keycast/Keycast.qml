@@ -1,3 +1,4 @@
+import qs
 import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
@@ -10,7 +11,7 @@ PanelWindow {
     id: root
 
     screen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0]
-    visible: chord.length > 0 || history.length > 0
+    visible: !GlobalStates.oskOpen && (chord.length > 0 || history.length > 0)
     color: "transparent"
     WlrLayershell.namespace: "quickshell:keycast"
     WlrLayershell.layer: WlrLayer.Overlay
@@ -46,6 +47,7 @@ PanelWindow {
     }
 
     function showKey(code, pressed) {
+        if (GlobalStates.oskOpen) return;
         const key = root.nameFor(code);
         const parts = [];
         let isModifier = false;
