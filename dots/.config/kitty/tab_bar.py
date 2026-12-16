@@ -147,7 +147,9 @@ def _get_wd(max_size: int, tab: TabBarData) -> str | None:
         parts = [parts[0], '..'] + parts[-MAX_PATH_PARTS:]
     cut = 1 + compressed
     while cut < len(parts):
-        candidate = '/'.join(parts[:1 + compressed] + parts[cut:])
+        # Path(*parts), not '/'.join: parts[0] is the root '/' itself for an
+        # absolute path, and '/'.join would double it into '//tmp'.
+        candidate = str(Path(*parts[:1 + compressed], *parts[cut:]))
         if len(candidate) <= max_size:
             return candidate
         cut += 1
@@ -177,10 +179,6 @@ def _get_tab(max_size: int, tab: TabBarData) -> str:
     if tab.num_window_groups > 1:
         text += f" {ICONS['window']}{tab.num_window_groups}"
     return text if _w(text) <= max_size else ''
-
-
-def _get_time(max_size: int, tab: TabBarData | None) -> str | None:
-    return datetime.now().strftime('%H:%M') if max_size >= 5 else None
 
 
 _ssh_user_cache: dict[str, str] = {}
@@ -293,15 +291,6 @@ def _ssh_args(tab_id: int) -> tuple[str, ...]:
         return match
     except Exception:
         return ()
-
-
-def _get_session(max_size: int, tab: TabBarData) -> str | None:
-    name = tab.session_name
-    if not name:
-        return None
-    if _w(name) <= max_size:
-        return name
-    return name[:max_size] if max_size >= 1 else None
 
 
 _git_cache: dict[str, tuple[float, str]] = {}  # wd -> (checked_at, branch)
