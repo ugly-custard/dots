@@ -722,6 +722,24 @@ Item {
 
                             RippleButton {
                                 Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                                implicitWidth: 40
+                                implicitHeight: 40
+                                buttonRadius: 20
+                                colBackground: Qt.rgba(1, 1, 1, 0.1)
+                                colBackgroundHover: Qt.rgba(1, 1, 1, 0.2)
+                                downAction: () => DotsUpdater.runRebuildQuickshell()
+                                contentItem: Item {
+                                    MaterialSymbol {
+                                        anchors.centerIn: parent
+                                        text: "build"
+                                        iconSize: 22
+                                        color: Appearance.colors.colOnTertiaryContainer
+                                    }
+                                }
+                            }
+
+                            RippleButton {
+                                Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
                                 visible: Updates.available
                                 implicitWidth: 40
                                 implicitHeight: 40

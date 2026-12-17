@@ -18,6 +18,8 @@ ContentPage {
 
     function runUpdateDots() { DotsUpdater.runUpdateDots() }
 
+    function runRebuildQuickshell() { DotsUpdater.runRebuildQuickshell() }
+
     Rectangle {
         Layout.fillWidth: true
         Layout.preferredHeight: 156 
@@ -102,6 +104,21 @@ ContentPage {
             RowLayout {
                 Layout.alignment: Qt.AlignBottom | Qt.AlignRight
                 spacing: 8
+                RippleButton {
+                    buttonText: Translation.tr("Rebuild QS")
+                    buttonRadius: Appearance.rounding.full
+                    colBackground: Appearance.colors.colSecondaryContainer
+                    colBackgroundHover: Appearance.colors.colSecondaryContainerHover
+                    Layout.preferredHeight: 44
+                    downAction: () => runRebuildQuickshell()
+                    contentItem: StyledText {
+                        text: parent.buttonText
+                        horizontalAlignment: Text.AlignHCenter
+                        leftPadding: 10
+                        rightPadding: 10
+                    }
+                }
+
                 RippleButton {
                     buttonText: Translation.tr("Update Dots")
                     buttonRadius: Appearance.rounding.full
