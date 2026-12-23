@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Live 10-band equalizer backend for illogical-impulse / end-4's pC fork,
+# Live 10-band equalizer backend for custard / end-4's pC fork,
 # ported from ilyaMiro's Serpantinum shell.
 #
 # It writes a 32-band EasyEffects "Equalizer" preset (only 10 of the bands
