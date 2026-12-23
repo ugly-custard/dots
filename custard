@@ -437,8 +437,8 @@ cmd_install() {
   printf '%sdone.%s log out and back in (group changes), then Hyprland starts custard.\n' "$GREEN" "$RST"
 }
 
-# UPSTREAM lines for one source: "name sha srcdir srcprefix dstprefix" ("." = repo root, "-" = pin only).
-upstream_lines() { awk -v n="${1:-}" '!/^#/ && NF == 5 && $4 != "-" && (n == "" || $1 == n)' "$REPO/UPSTREAM"; }
+# UPSTREAM lines for one source: "name sha srcdir srcprefix dstprefix" ("." = repo root).
+upstream_lines() { awk -v n="${1:-}" '!/^#/ && NF == 5 && (n == "" || $1 == n)' "$REPO/UPSTREAM"; }
 
 # NUL-separated paths of upstream commit $5 that land here. A path lands when the
 # deepest of its directories that existed at the pin exists here too: a new
