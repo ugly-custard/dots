@@ -11,8 +11,7 @@ import "phone_cards.js" as PhoneCards
  * The Phone tab's Phone Microphone sub-page: the stream's toggle, its level,
  * and where it is routed.
  *
- * Rooted on `PhoneSubPage` (W5a's; the interface is pinned by the stub at
- * tests/imports/qs/modules/imi/sidebarLeft/phone/PhoneSubPage.qml), with a
+ * Rooted on `PhoneSubPage`, with a
  * `ContentPage` inside it so the sections scroll.
  *
  * Two rows the sibling fork's page has are deliberately not here, and both

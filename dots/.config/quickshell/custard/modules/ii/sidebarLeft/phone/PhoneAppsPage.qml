@@ -10,8 +10,7 @@ import "phone_cards.js" as PhoneCards
 /**
  * The Phone tab's Android Apps sub-page: scrcpy's App Mode.
  *
- * Rooted on `PhoneSubPage` (W5a's; the interface is pinned by the stub at
- * tests/imports/qs/modules/imi/sidebarLeft/phone/PhoneSubPage.qml).
+ * Rooted on `PhoneSubPage`.
  *
  * Every app draws the generic `android` glyph. Pulling launcher icons off the
  * phone is explicitly out of scope this round (spec, "Non-goals"), and the

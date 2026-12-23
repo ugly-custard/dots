@@ -13,9 +13,7 @@ import Qt5Compat.GraphicalEffects
  *
  * Rooted on `PhoneSubPage`, which W5a owns: it draws the title bar and the
  * back button and gives this file a ColumnLayout content slot, so everything
- * here states its size with Layout.* rather than anchoring. The interface is
- * pinned by tests/imports/qs/modules/imi/sidebarLeft/phone/PhoneSubPage.qml -
- * a local stub, never a second copy under modules/.
+ * here states its size with Layout.* rather than anchoring.
  *
  * Everything on screen comes from PhoneContacts: `filtered` is already the
  * query, the hide-unnamed rule and the sort applied (all three are pure

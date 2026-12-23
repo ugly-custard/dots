@@ -11,8 +11,7 @@ import "phone_cards.js" as PhoneCards
  * The Phone tab's Phone Webcam sub-page: the DroidCam stream's toggle and its
  * settings.
  *
- * Rooted on `PhoneSubPage` (W5a's; the interface is pinned by the stub at
- * tests/imports/qs/modules/imi/sidebarLeft/phone/PhoneSubPage.qml), with a
+ * Rooted on `PhoneSubPage`, with a
  * `ContentPage` inside it so the sections scroll and read as the rest of the
  * shell's settings do.
  *
