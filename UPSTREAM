@@ -1,4 +1,4 @@
 # name  sha         srcdir                 srcprefix     dstprefix
-pc      e6642b4     ../end4-pC             .             dots/.config/quickshell/custard/
-ii      21733c3c    ../dots-hyprland       dots/         dots/
-ii      21733c3c    ../dots-hyprland       dots-extra/   dots-extra/
+pc      961208c     ../end4-pC             .             dots/.config/quickshell/custard/
+ii      dcaddfab    ../dots-hyprland       dots/         dots/
+ii      dcaddfab    ../dots-hyprland       dots-extra/   dots-extra/
