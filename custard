@@ -512,6 +512,8 @@ cmd_port() {
     from=$src
   done < <(upstream_lines "$1")
   [[ -n $from ]] || die "$2 touches nothing mapped for $1"
+  # am -3 rebuilds the merge base from upstream's blobs, so they have to be here.
+  git -C "$REPO" fetch -q --no-tags "$from" "$(git -C "$from" rev-parse "$2^{commit}")"
   { git -C "$from" show -s --format=email "$2"; printf -- '---\n%s' "$diff"; } \
     | git -C "$REPO" am -3 || die "conflict: resolve, then git am --continue (or --abort)"
 }
