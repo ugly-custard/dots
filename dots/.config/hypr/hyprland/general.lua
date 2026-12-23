@@ -74,6 +74,9 @@ hl.config({
             respect_gaps = true,
         },
     },
+    render = {
+        cm_auto_hdr = 0,
+    },
     decoration = {
         -- 2 = circle, higher = squircle, 4 = very obvious squircle
         -- Fuck clearly visible squircles. 100% Apple brainrot.
