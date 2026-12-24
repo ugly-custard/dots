@@ -22,9 +22,6 @@ Variants {
         id: bgRoot
 
         required property var modelData
-        property string currentWallpaperSource: Config.options.background.wallpaperPath
-        property string previousWallpaperSource: Config.options.background.wallpaperPath
-        property bool videoRevealed: false
 
         readonly property real splitFraction: {
             switch (Config.options.background.splitRatio) {
@@ -34,12 +31,8 @@ Variants {
             }
         }
         readonly property bool overviewBlurActive: Config.options.overview.style === "niri" && GlobalStates.overviewOpen && Config.options.overview.enable
-        readonly property bool userBlurActive: Config.options.background.showBlur && !bgRoot.wallpaperIsVideo
+        readonly property bool userBlurActive: Config.options.background.showBlur
         readonly property bool blurFullScreen: bgRoot.overviewBlurActive || bgRoot.splitFraction >= 1.0
-
-        property var shaderList: ["circlePit", "circleSelect", "magic", "Doom", "Peel", "transition", "pixelate", "stripes", "crt", "dissolve", "glitch", "ripple", "shatter"]
-        property string currentShader: "pixelate"
-        property string wallpaperAnimation: Config.options.background.wallpaperAnimation ?? "random"
 
         readonly property bool monitorHasFullscreen:
             HyprlandData.fullscreenByMonitorName[bgRoot.monitor?.name ?? ""] ?? false
@@ -69,14 +62,11 @@ Variants {
 
         property HyprlandMonitor monitor: Hyprland.monitorFor(modelData)
 
-        property string effectiveWallpaperPath: {
+        property string wallpaperPath: {
             if (GlobalStates.screenLocked && Config.options.background.lockWall !== "")
                 return Config.options.background.lockWall;
-            return Wallpapers.previewPath || Wallpapers.confirmedPath || Config.options.background.wallpaperPath;
+            return Wallpapers.previewPath || Wallpapers.currentPath;
         }
-
-        property bool wallpaperIsVideo: bgRoot.effectiveWallpaperPath.endsWith(".mp4") || bgRoot.effectiveWallpaperPath.endsWith(".webm") || bgRoot.effectiveWallpaperPath.endsWith(".mkv") || bgRoot.effectiveWallpaperPath.endsWith(".avi") || bgRoot.effectiveWallpaperPath.endsWith(".mov")
-        property string wallpaperPath: wallpaperIsVideo ? Config.options.background.thumbnailPath : bgRoot.effectiveWallpaperPath
         property bool wallpaperSafetyTriggered: {
             const enabled = Config.options.workSafety.enable.wallpaper;
             const sensitiveWallpaper = (CF.StringUtils.stringListContainsSubstring(wallpaperPath.toLowerCase(), Config.options.workSafety.triggerCondition.fileKeywords));
@@ -101,9 +91,6 @@ Variants {
         readonly property size wallpaperSourceSize: Qt.size(Math.ceil(modelData.width * modelData.devicePixelRatio),
             Math.ceil(modelData.height * modelData.devicePixelRatio))
 
-        property real transitionProgress: 1.0
-        property bool transitionPending: false
-
         screen: modelData
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: (GlobalStates.screenLocked && !scaleAnim.running) ? WlrLayer.Overlay : WlrLayer.Bottom
@@ -118,107 +105,12 @@ Variants {
             right: true
         }
         color: {
-            if (!bgRoot.wallpaperSafetyTriggered || bgRoot.wallpaperIsVideo)
+            if (!bgRoot.wallpaperSafetyTriggered)
                 return "transparent";
             return CF.ColorUtils.mix(Appearance.colors.colLayer0, Appearance.colors.colPrimary, 0.75);
         }
         Behavior on color {
             animation: Appearance.animation.elementMoveFast.colorAnimation.createObject(this)
-        }
-
-        Component.onCompleted: {
-            previousWallpaper.source = bgRoot.wallpaperSafetyTriggered ? "" : bgRoot.wallpaperPath
-            wallpaper.source = bgRoot.wallpaperSafetyTriggered ? "" : bgRoot.wallpaperPath
-            bgRoot.currentWallpaperSource = bgRoot.wallpaperPath
-            bgRoot.previousWallpaperSource = ""
-            bgRoot.transitionProgress = 1.0
-            if (bgRoot.wallpaperAnimation !== "") {
-                bgRoot.currentShader = bgRoot.wallpaperAnimation === "random"
-                    ? bgRoot.shaderList[Math.floor(Math.random() * bgRoot.shaderList.length)]
-                    : bgRoot.wallpaperAnimation
-            }
-            bgRoot.videoRevealed = bgRoot.wallpaperIsVideo
-        }
-
-        onWallpaperPathChanged: {
-            bgRoot.videoRevealed = false
-            if (wallpaperSafetyTriggered) {
-                bgRoot.transitionPending = false
-                previousWallpaper.source = ""
-                wallpaper.source = ""
-                bgRoot.transitionProgress = 1.0
-                return
-            }
-            if (bgRoot.wallpaperAnimation === "" || GlobalStates.startupLockPending) {
-                bgRoot.transitionPending = false
-                wallpaper.source = wallpaperPath
-                previousWallpaper.source = wallpaperPath
-                bgRoot.currentWallpaperSource = wallpaperPath
-                if (!bgRoot.wallpaperIsVideo) return
-                bgRoot.videoRevealed = true
-                return
-            }
-
-            previousWallpaper.source = bgRoot.currentWallpaperSource
-            bgRoot.currentWallpaperSource = wallpaperPath
-            if (bgRoot.wallpaperAnimation === "random") {
-                bgRoot.currentShader = bgRoot.shaderList[Math.floor(Math.random() * bgRoot.shaderList.length)]
-            } else {
-                bgRoot.currentShader = bgRoot.wallpaperAnimation
-            }
-            bgRoot.transitionPending = true
-            wallpaper.source = wallpaperPath
-            if (wallpaper.status === Image.Ready) {
-                bgRoot.transitionPending = false
-                bgRoot.transitionProgress = 0.0
-                transitionAnim.restart()
-            }
-        }
-
-        NumberAnimation {
-            id: transitionAnim
-            target: bgRoot
-            property: "transitionProgress"
-            from: 0.0
-            to: 1.0
-            duration: 1000
-            easing.type: Easing.InOutQuad
-            onFinished: {
-                previousWallpaper.source = bgRoot.currentWallpaperSource
-                bgRoot.previousWallpaperSource = ""
-                bgRoot.transitionProgress = 1.0
-                bgRoot.videoRevealed = bgRoot.wallpaperIsVideo
-            }
-        }
-
-        Timer {
-            id: wallpaperChangeTimer
-            interval: Config.options.wallpaperSelector.changeInterval
-            running: Config.options.wallpaperSelector.changeInterval > 0
-            repeat: true
-            onTriggered: {
-                if (Wallpapers.folderModel.count > 0) {
-                    Wallpapers.randomFromCurrentFolder()
-                }
-            }
-        }
-
-        Connections {
-            target: Config
-            function onReadyChanged() {
-                if (!Config.ready) return
-                bgRoot.setCenteredProgress(GlobalStates.screenLocked ? 0 : (bgRoot.centeredOnlyWhenLocked ? 1 : 0))
-                bgRoot.centeredAnimationReady = true
-            }
-        }
-
-        Connections {
-            target: GlobalStates
-            function onScreenLockedChanged() {
-                if (!GlobalStates.screenLocked) {
-                    bgRoot.videoRevealed = bgRoot.wallpaperIsVideo
-                }
-            }
         }
 
         Item {
@@ -230,71 +122,21 @@ Variants {
                 NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
             }
 
-            Image {
-                id: previousWallpaper
-                anchors.fill: parent
-                fillMode: Image.PreserveAspectCrop
-                // Same size as `wallpaper` so this synchronous Image reuses its cached pixmap
-                sourceSize: bgRoot.wallpaperSourceSize
-                cache: true
-                mipmap: true
-                smooth: true
-                layer.enabled: true
-                visible: !bgRoot.videoRevealed
-                opacity: bgRoot.videoRevealed ? 0 : 1
-            }
-
-            StyledImage {
+            WallpaperStack {
                 id: wallpaper
                 anchors.fill: parent
-                fillMode: Image.PreserveAspectCrop
-                sourceSize: bgRoot.wallpaperSourceSize
-                cache: true
-                smooth: true
-                mipmap: true
-                asynchronous: true
-                layer.enabled: bgRoot.wallpaperIsVideo ? false : true
-                visible: !blurLoader.active && !bgRoot.videoRevealed
-                    && (bgRoot.wallpaperAnimation === "" || bgRoot.transitionProgress >= 1.0)
-                    && !centeredWallpaper.centeredHidesFullWallpaper
+                path: bgRoot.wallpaperSafetyTriggered ? "" : bgRoot.wallpaperPath
+                isVideo: path => Images.isVideo(path)
+                decodeSize: bgRoot.wallpaperSourceSize
+                animation: Config.options.background.wallpaperAnimation
+                instant: GlobalStates.startupLockPending
+                // Whenever nobody can see it move. A maximized window leaves at most a thin border.
+                paused: LiveWallpaper.paused || GlobalStates.screenLocked || Collage.enabled
+                    || (HyprlandData.maximizedByMonitorName[bgRoot.monitor?.name ?? ""] ?? false)
+                visible: !blurLoader.active && !centeredWallpaper.centeredHidesFullWallpaper
                 opacity: centeredWallpaper.centeredFullWallpaperOpacity()
-                onStatusChanged: {
-                    if (status === Image.Ready && bgRoot.transitionPending) {
-                        bgRoot.transitionPending = false
-                        bgRoot.transitionProgress = 0.0
-                        transitionAnim.restart()
-                    }
-                }
-            }
-
-            ShaderEffect {
-                id: transitionEffect
-                anchors.fill: parent
-                visible: !blurLoader.active && bgRoot.wallpaperAnimation !== "" && !centeredWallpaper.centeredShapeActive && !bgRoot.videoRevealed
-                    && bgRoot.transitionProgress < 1.0
-
-                property var fromImage: previousWallpaper
-                property var toImage: wallpaper
-                property var source1: previousWallpaper
-                property var source2: wallpaper
-                property real time: 0.0
-                property real progress: bgRoot.transitionProgress
-                property real aspectX: width / height
-                property real aspectY: 1.0
-                property vector2d aspectRatio: Qt.vector2d(aspectX, aspectY)
-                property vector2d origin: Qt.vector2d(0.5, 0.5)
-
-                fragmentShader: bgRoot.wallpaperAnimation !== ""
-                    ? Qt.resolvedUrl(`shaders/${bgRoot.currentShader}.frag.qsb`)
-                    : ""
-
-                Timer {
-                    interval: 16
-                    repeat: true
-                    running: transitionEffect.visible
-                    onTriggered: transitionEffect.time += interval / 1000.0
-                }
-                onVisibleChanged: if (!visible) transitionEffect.time = 0.0
+                onAnimatingChanged: GlobalStates.wallpapersAnimating += animating ? 1 : -1
+                Component.onDestruction: if (animating) GlobalStates.wallpapersAnimating -= 1
             }
 
             Loader {
@@ -316,7 +158,7 @@ Variants {
                     }
                 }
                 sourceComponent: GaussianBlur {
-                    source: bgRoot.wallpaperAnimation === "" || bgRoot.transitionProgress >= 1.0 ? wallpaper : transitionEffect
+                    source: wallpaper
                     radius: GlobalStates.screenLocked ? Config.options.lock.blur.radius : 0
                     samples: Config.options.lock.blur.size 
                     Rectangle {
@@ -349,7 +191,7 @@ Variants {
                     FastBlur {
                         id: blurLayer
                         anchors.fill: parent
-                        source: bgRoot.wallpaperAnimation === "" || bgRoot.transitionProgress >= 1.0 ? wallpaper : transitionEffect
+                        source: wallpaper
                         radius: Config.options.background.blurRadius
 
                         layer.enabled: !bgRoot.blurFullScreen
@@ -375,7 +217,7 @@ Variants {
                 active: Collage.enabled
                 sourceComponent: MultipleWalls {
                     screen: bgRoot.screen
-                    transitionDone: !bgRoot.transitionPending && bgRoot.transitionProgress >= 1.0
+                    transitionDone: !wallpaper.transitioning
                 }
             }
 
@@ -398,8 +240,7 @@ Variants {
                 id: centeredWallpaper
                 anchors.fill: parent
                 screen: bgRoot.screen
-                wallpaperPath: bgRoot.wallpaperPath
-                wallpaperIsVideo: bgRoot.wallpaperIsVideo
+                wallpaperItem: wallpaper
             }
 
             /* Widgets Loader */

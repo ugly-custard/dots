@@ -36,7 +36,7 @@ Item {
     readonly property int columns: Math.max(2, Math.round(width / 270))
 
     function applyDesktop(path) {
-        if (synced) Config.options.background.lockWall = desktopPath;
+        if (synced) Config.options.background.lockWall = Images.stillFor(desktopPath);
         Wallpapers.apply(path);
     }
 
@@ -66,7 +66,7 @@ Item {
     }
 
     function setSynced(value) {
-        Config.options.background.lockWall = value ? "" : desktopPath;
+        Config.options.background.lockWall = value ? "" : Images.stillFor(desktopPath);
     }
 
     function moveSelection(dx, dy) {

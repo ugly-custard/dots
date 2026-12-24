@@ -3,6 +3,13 @@
 //@ pragma Env QT_QUICK_CONTROLS_STYLE=Basic
 //@ pragma Env QT_QUICK_FLICKABLE_WHEEL_DECELERATION=10000
 //@ pragma Env QT_LOGGING_RULES=qt.text.font.db.info=false
+// On NVIDIA/Wayland Qt otherwise picks the basic render loop (QML on the GUI
+// thread), which lets a GPU-saturating process block the shell for seconds.
+//@ pragma Env QSG_RENDER_LOOP=threaded
+// Qt's own order. Left unset, the first video makes Qt open every GPU API on
+// the machine from the GUI thread, which can take most of a second on NVIDIA.
+//@ pragma Env QT_FFMPEG_DECODING_HW_DEVICE_TYPES=cuda,vaapi
+//@ pragma Env QT_FFMPEG_ENCODING_HW_DEVICE_TYPES=cuda,vaapi
 // Remove two slashes below and adjust the value to change the UI scale
 ////@ pragma Env QT_SCALE_FACTOR=1
 import "modules/common"

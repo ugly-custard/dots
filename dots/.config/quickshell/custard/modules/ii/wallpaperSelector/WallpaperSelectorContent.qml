@@ -51,14 +51,13 @@ MouseArea {
         { hex: "999999", name: Translation.tr("Grayscale"), q: "000000,999999,cccccc,ffffff,424153" }
     ]
 
-    function updateThumbnails() {
+    function updateThumbnails(directory = "") {
         const item = gridLoader.item;
         const totalImageMargin = (Appearance.sizes.wallpaperSelectorItemMargins + Appearance.sizes.wallpaperSelectorItemPadding) * 2;
         const cellW = item?.cellWidth ?? (wallpaperGridBackground.width / root.columns);
         const cellH = item?.cellHeight ?? (cellW / root.previewCellAspectRatio);
         const thumbnailSizeName = Images.thumbnailSizeNameForDimensions(cellW - totalImageMargin, cellH - totalImageMargin);
-        Wallpapers.setDirectory(`${Directories.pictures}/Wallpapers`);
-        Qt.callLater(() => Wallpapers.generateThumbnail(thumbnailSizeName));
+        Wallpapers.generateThumbnail(thumbnailSizeName, directory);
     }
 
     function handleFilePasting(event) {
@@ -75,17 +74,16 @@ MouseArea {
     function selectWallpaperPath(filePath) {
         if (filePath && filePath.length > 0) {
             if (GlobalStates.wallpaperSelectorTarget === "lockWall") {
+                if (Images.isVideo(filePath)) {
+                    Quickshell.execDetached(["notify-send", "-a", "Shell", Translation.tr("Lock screen"), Translation.tr("Only pictures can be used on the lock screen")]);
+                    return;
+                }
                 Wallpapers.select(filePath, root.useDarkMode, finalPath => {
                     Config.options.background.lockWall = finalPath;
                     GlobalStates.wallpaperSelectorTarget = "wallpaper";
                     GlobalStates.wallpaperSelectorOpen = false;
                 });
             } else {
-                // Stop preview FIRST so wallpaperPath reverts to the old wallpaper,
-                // then select() sets confirmedPath to the new one — this causes
-                // onWallpaperPathChanged to fire with the real transition animation.
-                if (Config.options.background.enableWallpaperPreview)
-                    Wallpapers.stopPreview();
                 Wallpapers.select(filePath, root.useDarkMode);
             }
         }
@@ -206,7 +204,7 @@ MouseArea {
                 anchors.fill: parent
                 visible: Config.options.wallpaperSelector.showBlurBackground
                 fillMode: Image.PreserveAspectCrop
-                source: Config.options.wallpaperSelector.showBlurBackground ? Config.options.background.wallpaperPath : ""
+                source: Config.options.wallpaperSelector.showBlurBackground ? Images.stillFor(Config.options.background.wallpaperPath) : ""
                 // Only shown under a radius 48 blur, so a small decode looks the same
                 // and stays small enough for the pixmap cache to keep it between openings
                 sourceSize: Qt.size(480, 480)
@@ -483,7 +481,7 @@ MouseArea {
                             resolution: root.selectedResolution
                             colorGroup: root.selectedColorGroup
                             onWallpaperSelected: path => root.selectWallpaperPath(path)
-                            onUpdateThumbnailsRequested: root.updateThumbnails()
+                            onUpdateThumbnailsRequested: directory => root.updateThumbnails(directory)
                         }
                     }
 
@@ -889,6 +887,7 @@ MouseArea {
                     root.forceActiveFocus()
             } else if (!GlobalStates.wallpaperSelectorOpen) {
                 sortMenuPopup.open = false;
+                GlobalStates.wallpaperSelectorTarget = "wallpaper";
                 Wallpapers.stopPreview();
                 WallhavenSearch.clearQuery();
             }

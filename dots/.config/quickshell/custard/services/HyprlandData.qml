@@ -28,12 +28,15 @@ Singleton {
     // int: 0 none, 1 maximized, 2 fullscreen, 3 both. `HyprlandWorkspace.hasFullscreen`
     // is set for maximized windows too, and a toplevel's `wayland.fullscreen` is what
     // the client asked for, not what the compositor did; only this integer separates them.
-    readonly property var fullscreenByMonitorName: {
+    readonly property var fullscreenByMonitorName: root.monitorsWithFullscreen(2)
+    readonly property var maximizedByMonitorName: root.monitorsWithFullscreen(1) // Or fullscreen
+
+    function monitorsWithFullscreen(minimum) {
         const out = ({});
         for (const mon of root.monitors) {
             out[mon.name] = root.windowList.some(w => w.monitor === mon.id
                 && w.workspace?.id === mon.activeWorkspace?.id
-                && w.fullscreen >= 2);
+                && w.fullscreen >= minimum);
         }
         return out;
     }
@@ -182,7 +185,8 @@ Singleton {
             }
 
             if (name.startsWith("workspace") || name.startsWith("createworkspace") || name.startsWith("destroyworkspace") || name.startsWith("moveworkspace") || name === "renameworkspace") {
-                root.queueUpdate(false, true, false, false);
+                // Monitors too: they carry their active workspace
+                root.queueUpdate(false, true, true, false);
             } else if (name.startsWith("activespecial")) {
                 root.queueUpdate(false, true, true, false);
             } else if (name.startsWith("openwindow") || name.startsWith("closewindow") || name.startsWith("movewindow")) {

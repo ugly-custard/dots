@@ -117,6 +117,8 @@ case "$MODE" in
         fi
         for f in "$TARGET"/*; do
             [ -f "$f" ] || continue
+            # magick would write one thumbnail per video frame
+            case "${f,,}" in *.mp4|*.webm|*.mkv|*.avi|*.mov) continue ;; esac
             generate_thumbnail "$f" &
         done
         wait

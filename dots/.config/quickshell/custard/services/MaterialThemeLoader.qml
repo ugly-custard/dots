@@ -21,7 +21,23 @@ Singleton {
         themeFileView.reload()
     }
 
+    // Recolouring the whole shell takes about a tenth of a second, which would
+    // be a visible stutter halfway through a wallpaper transition.
+    property string waiting: ""
+    Connections {
+        target: GlobalStates
+        function onWallpapersAnimatingChanged() {
+            if (GlobalStates.wallpapersAnimating > 0 || root.waiting === "") return;
+            root.applyColors(root.waiting);
+        }
+    }
+
     function applyColors(fileContent) {
+        if (GlobalStates.wallpapersAnimating > 0) {
+            root.waiting = fileContent
+            return
+        }
+        root.waiting = ""
         const json = JSON.parse(fileContent)
         for (const key in json) {
             if (json.hasOwnProperty(key)) {

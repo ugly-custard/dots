@@ -32,6 +32,15 @@ Item {
     property real dragY: 0
     property var draggedItemData: null
 
+    // Scrolling moves items under a still pointer, which enters them without
+    // the user having pointed at anything.
+    property point lastPointer: Qt.point(-1, -1)
+    function pointerMoved(pos) {
+        const moved = Math.abs(pos.x - lastPointer.x) >= 1 || Math.abs(pos.y - lastPointer.y) >= 1;
+        if (moved) lastPointer = pos;
+        return moved;
+    }
+
     function startDrag(fromIdx, data, pos) {
         grid.currentIndex = fromIdx;
         dragFromIndex = fromIdx;
@@ -369,9 +378,15 @@ Item {
         function moveSelection(delta) {
             currentIndex = Math.max(0, Math.min(grid.model.count - 1, currentIndex + delta));
             positionViewAtIndex(currentIndex, GridView.Contain);
-            const filePath = getModelProp(currentIndex, "filePath");
-            const isDir = getModelProp(currentIndex, "fileIsDir");
-            if (!isDir && filePath && Config.options.background.enableWallpaperPreview) Wallpapers.startPreview(filePath);
+            if (previewEnabled) previewCurrent();
+        }
+
+        // The preview is the desktop itself, so it has nothing to say about the lock screen
+        readonly property bool previewEnabled: Config.options.background.enableWallpaperPreview
+            && GlobalStates.wallpaperSelectorTarget !== "lockWall"
+
+        function previewCurrent() {
+            if (!getModelProp(currentIndex, "fileIsDir")) Wallpapers.startPreview(getModelProp(currentIndex, "filePath"));
         }
 
         function activateCurrent() {
@@ -492,22 +507,26 @@ Item {
                 property real startPressX: 0
                 property real startPressY: 0
                 property bool dragInitiated: false
+                property bool doubleClicked: false
 
-                onEntered: {
-                    if (!root.isDragging) {
-                        grid.currentIndex = delegateCell.index;
-                    }
+                function followPointer() {
+                    const moved = root.pointerMoved(cellMouseArea.mapToItem(root, mouseX, mouseY));
+                    if (moved && !root.isDragging) grid.currentIndex = delegateCell.index;
                 }
+
+                onEntered: followPointer()
 
                 onPressed: (mouse) => {
                     if (mouse.button === Qt.LeftButton) {
                         startPressX = mouse.x;
                         startPressY = mouse.y;
                         dragInitiated = false;
+                        doubleClicked = false;
                     }
                 }
 
                 onPositionChanged: (mouse) => {
+                    followPointer();
                     if (mouse.buttons & Qt.LeftButton) {
                         if (!root.isDragging) {
                             const dist = Math.hypot(mouse.x - startPressX, mouse.y - startPressY);
@@ -533,15 +552,10 @@ Item {
                     }
                     if (root.isDragging) {
                         root.endDrag();
-                    } else if (!dragInitiated) {
+                    } else if (!dragInitiated && !doubleClicked) {
                         grid.currentIndex = delegateCell.index;
-                        if (GlobalStates.wallpaperSelectorTarget === "lockWall" || !Config.options.background.enableWallpaperPreview) {
-                            root.wallpaperSelected(delegateCell.modelData.filePath);
-                        } else {
-                            if (!delegateCell.modelData.fileIsDir && Config.options.background.enableWallpaperPreview) {
-                                Wallpapers.startPreview(delegateCell.modelData.filePath);
-                            }
-                        }
+                        if (grid.previewEnabled) grid.previewCurrent();
+                        else root.wallpaperSelected(delegateCell.modelData.filePath);
                     }
                 }
 
@@ -549,6 +563,7 @@ Item {
 
                 onDoubleClicked: (mouse) => {
                     if (mouse.button === Qt.LeftButton) {
+                        doubleClicked = true;
                         root.wallpaperSelected(delegateCell.modelData.filePath);
                     }
                 }

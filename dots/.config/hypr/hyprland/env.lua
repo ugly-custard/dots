@@ -15,6 +15,10 @@ hl.env("XDG_MENU_PREFIX", "plasma-")
 -- Virtual environment
 hl.env("CUSTARD_VENV", home_dir .. "/.local/state/custard/.venv")
 
+-- Quickshell's allocator (jemalloc) otherwise keeps what a video wallpaper's
+-- decoder threads freed. Read at startup, so shell.qml cannot set it.
+hl.env("MALLOC_CONF", "background_thread:true")
+
 -- Terminal
 hl.env("TERMINAL", "kitty -1")
 

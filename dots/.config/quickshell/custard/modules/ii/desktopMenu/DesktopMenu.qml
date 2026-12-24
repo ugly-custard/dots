@@ -30,10 +30,7 @@ Scope {
     }
 
     function displayPathFor(path) {
-        if (!path) return path
-        return /\.(mp4|webm|mkv|avi|mov)$/i.test(path)
-            ? Config.options.background.thumbnailPath
-            : path
+        return Images.stillFor(path)
     }
 
     // Wallpaper folder images

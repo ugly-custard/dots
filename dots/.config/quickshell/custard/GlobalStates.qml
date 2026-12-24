@@ -128,6 +128,7 @@ Singleton {
         return root.frameHover[`${screenName}:${side}`] ?? false;
     }
     property bool diSessionOpen: false
+    property int wallpapersAnimating: 0 // How many outputs are mid-transition
     property bool startupLockPending: true
 
     Timer {

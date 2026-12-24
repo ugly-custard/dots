@@ -32,14 +32,15 @@ Singleton {
     property var orderMap: ({})
     property bool orderLoaded: false
     property string searchQuery: ""
-    readonly property list<string> extensions: [ // TODO: add videos
-        "jpg", "jpeg", "png", "webp", "avif", "bmp", "svg"
+    readonly property list<string> extensions: [
+        "jpg", "jpeg", "png", "webp", "avif", "bmp", "svg", ...Images.validVideoExtensions
     ]
     property list<string> wallpapers: [] // List of absolute file paths (without file://)
     readonly property bool thumbnailGenerationRunning: thumbgenProc.running
     property real thumbnailGenerationProgress: 0
-    property string previewPath: ""  // Set during arrow navigation; empty by default
+    property string previewPath: ""  // Set while browsing the selector; empty by default
     property string confirmedPath: ""  // Holds confirmed path until config catches up
+    readonly property string currentPath: root.confirmedPath || Config.options.background.wallpaperPath
 
     signal changed()
     signal thumbnailGenerated(directory: string)
@@ -56,11 +57,41 @@ Singleton {
         root.previewPath = "";
     }
 
-    // Executions
+    // switchwall.sh runs one at a time, so that when wallpapers are picked in
+    // quick succession the last pick is also the last one written and themed.
     Process {
         id: applyProc
+        property string path: ""
+        property string superseded: ""
+        property var next: null
+        function apply(path, darkMode) {
+            if (applyProc.running) {
+                applyProc.superseded = applyProc.path;
+                applyProc.next = { path: path, darkMode: darkMode };
+                return;
+            }
+            applyProc.path = path;
+            applyProc.exec([Directories.wallpaperSwitchScriptPath, "--mode", darkMode ? "dark" : "light", "--image", path]);
+        }
+        onExited: exitCode => {
+            const next = applyProc.next;
+            applyProc.next = null;
+            if (next) applyProc.apply(next.path, next.darkMode);
+            else if (exitCode !== 0) root.confirmedPath = "";
+        }
     }
-    
+
+    Connections {
+        target: Config.options.background
+        function onWallpaperPathChanged() {
+            const path = Config.options.background.wallpaperPath;
+            // An earlier pick landing while a newer one waits its turn
+            if (path === applyProc.superseded && path !== root.confirmedPath) return;
+            applyProc.superseded = "";
+            root.confirmedPath = "";
+        }
+    }
+
     function openFallbackPicker(darkMode = Appearance.m3colors.darkmode, startDir = "") {
         const args = [Directories.wallpaperSwitchScriptPath, "--mode", darkMode ? "dark" : "light"];
         if (startDir !== "") {
@@ -70,64 +101,73 @@ Singleton {
     }
 
     function apply(path, darkMode = Appearance.m3colors.darkmode) {
-        if (!path || path.length === 0) return;
-        root.confirmedPath = path;
-        Quickshell.execDetached([Directories.wallpaperSwitchScriptPath, "--mode", darkMode ? "dark" : "light", "--image", path]);
-        root.changed()
+        root.select(path, darkMode);
     }
 
+    // Finds out what a path is, and which file switchwall.sh would really use
+    // for it: "wall.png" becomes "wall-dark.png" in dark mode if that exists.
+    // Knowing it up front means the wallpaper changes once instead of twice.
     Process {
         id: selectProc
         property string filePath: ""
+        property string endsPreview: "" // A preview started after the pick stays
         property bool darkMode: Appearance.m3colors.darkmode
         property var onFileSelected: null
-        function select(filePath, darkMode = Appearance.m3colors.darkmode, onFileSelected = null) {
-            selectProc.filePath = filePath
-            selectProc.darkMode = darkMode
-            selectProc.onFileSelected = onFileSelected
-            selectProc.exec(["test", "-d", FileUtils.trimFileProtocol(filePath)])
-        }
+        stdout: StdioCollector { id: selectOutput }
         onExited: (exitCode, exitStatus) => {
-            if (exitCode === 0) {
+            if (exitCode === 2) {
                 setDirectory(selectProc.filePath);
-                return;
-            }
-            if (selectProc.onFileSelected) {
+            } else if (exitCode !== 0) {
+                console.warn("[Wallpapers] No such file:", selectProc.filePath);
+            } else if (selectProc.onFileSelected) {
                 selectProc.onFileSelected(selectProc.filePath);
             } else {
-                root.apply(selectProc.filePath, selectProc.darkMode);
+                // Before the preview ends, so the desktop never falls back to
+                // the old wallpaper in between.
+                root.confirmedPath = selectOutput.text;
+                if (root.previewPath === selectProc.endsPreview) root.previewPath = "";
+                applyProc.apply(selectOutput.text, selectProc.darkMode);
+                root.changed();
             }
         }
     }
 
     function select(filePath, darkMode = Appearance.m3colors.darkmode, onFileSelected = null) {
-        selectProc.select(filePath, darkMode, onFileSelected);
+        if (!filePath || filePath.length === 0) return;
+        const path = FileUtils.trimFileProtocol(filePath);
+        selectProc.filePath = path;
+        selectProc.endsPreview = root.previewPath;
+        selectProc.darkMode = darkMode;
+        selectProc.onFileSelected = onFileSelected;
+        selectProc.exec(["bash", "-c", `
+            [ -d "$1" ] && exit 2
+            dir="\${1%/*}"; name="\${1##*/}"; ext="\${name##*.}"
+            stem="\${name%.*}"; stem="\${stem%-dark}"; stem="\${stem%-light}"
+            for file in "$dir/$stem-$2.$ext" "$dir/$stem.$ext" "$1"; do
+                [ -f "$file" ] && printf %s "$file" && exit 0
+            done
+            exit 1
+        `, "_", path, darkMode ? "dark" : "light"]);
     }
 
     function randomFromCurrentFolder(darkMode = Appearance.m3colors.darkmode) {
-        const count = wallpaperModel.count > 0 ? wallpaperModel.count : folderModel.count;
-        if (count === 0) return;
-        const randomIndex = Math.floor(Math.random() * count);
-        const item = wallpaperModel.count > 0 ? wallpaperModel.get(randomIndex) : null;
-        const filePath = item ? item.filePath : folderModel.get(randomIndex, "filePath");
-        print("Randomly selected wallpaper:", filePath);
-        if (filePath) root.select(filePath, darkMode);
+        // Light and dark variants of one wallpaper all resolve to the same file
+        const stem = path => path.replace(/(-dark|-light)?\.[^./]+$/, "");
+        const currentStem = stem(root.currentPath);
+        const candidates = [];
+        for (let i = 0; i < wallpaperModel.count; i++) {
+            const item = wallpaperModel.get(i);
+            if (!item.fileIsDir && stem(item.filePath) !== currentStem) candidates.push(item.filePath);
+        }
+        if (candidates.length === 0) return;
+        root.select(candidates[Math.floor(Math.random() * candidates.length)], darkMode);
     }
 
-    function getRandomWallpaperPath(excludePath = "") {
-        const count = wallpaperModel.count > 0 ? wallpaperModel.count : folderModel.count;
-        if (count === 0) return "";
-        const excludeClean = FileUtils.trimFileProtocol(excludePath);
-        const candidates = [];
-        for (let i = 0; i < count; i++) {
-            const item = wallpaperModel.count > 0 ? wallpaperModel.get(i) : null;
-            const path = item ? item.filePath : (folderModel.get(i, "filePath") || FileUtils.trimFileProtocol(folderModel.get(i, "fileURL")));
-            if (path && path.length && FileUtils.trimFileProtocol(path) !== excludeClean) {
-                candidates.push(path);
-            }
-        }
-        if (candidates.length === 0) return "";
-        return candidates[Math.floor(Math.random() * candidates.length)];
+    Timer {
+        interval: Config.options.wallpaperSelector.changeInterval
+        running: interval > 0 && root.previewPath === ""
+        repeat: true
+        onTriggered: root.randomFromCurrentFolder()
     }
 
     Process {
@@ -488,13 +528,13 @@ Singleton {
     }
 
     // Thumbnail generation
-    function generateThumbnail(size: string) {
+    function generateThumbnail(size: string, directory = "") {
         if (!["normal", "large", "x-large", "xx-large"].includes(size)) throw new Error("Invalid thumbnail size");
-        thumbgenProc.directory = root.directory
+        thumbgenProc.directory = directory || decodeURIComponent(root.effectiveDirectory)
         thumbgenProc.running = false
         thumbgenProc.command = [
-            "bash", "-c",
-            `${thumbgenScriptPath} --size ${size} --machine_progress -d ${FileUtils.trimFileProtocol(root.directory)} || ${generateThumbnailsMagickScriptPath} --size ${size} -d ${FileUtils.trimFileProtocol(root.directory)}`,
+            "bash", "-c", `"$1" --size "$3" --machine_progress -d "$4" || "$2" --size "$3" -d "$4"`,
+            "_", thumbgenScriptPath, generateThumbnailsMagickScriptPath, size, thumbgenProc.directory
         ]
         // console.log("[Wallpapers] Updating thumbnails with command ", thumbgenProc.command.join(" "))
         root.thumbnailGenerationProgress = 0

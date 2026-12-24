@@ -7,7 +7,7 @@ import QtQuick
 import QtQuick.Layouts
 
 /*
- * Play and pause the mpvpaper live wallpaper from the bar.
+ * Play and pause the live wallpaper from the bar.
  * With no live wallpaper running it shows a picker shortcut instead.
  */
 MouseArea {

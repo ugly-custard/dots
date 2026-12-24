@@ -122,7 +122,7 @@ MouseArea {
             Image {
                 id: lockBgSource
                 anchors.fill: parent
-                source: Config.options.background.wallpaperPath
+                source: Images.stillFor(Config.options.background.wallpaperPath)
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
                 cache: true

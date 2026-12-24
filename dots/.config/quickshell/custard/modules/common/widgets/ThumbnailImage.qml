@@ -52,7 +52,12 @@ StyledImage {
                 mkdir -p "$(dirname "$thumb")"
                 tmp="$thumb.$$.tmp.png"
                 trap 'kill "$pid" 2>/dev/null; rm -f "$tmp"' EXIT
-                magick "$src" -resize "$max"x"$max" "$tmp" & pid=$!
+                case "\${src,,}" in
+                    *.mp4|*.webm|*.mkv|*.avi|*.mov)
+                        ffmpeg -nostdin -v error -y -i "$src" -frames:v 1 \
+                            -vf "scale=$max:$max:force_original_aspect_ratio=decrease" "$tmp" & pid=$! ;;
+                    *) magick "$src" -resize "$max"x"$max" "$tmp" & pid=$! ;;
+                esac
                 wait "$pid" && mv "$tmp" "$thumb" && exit 1
                 exit 2
             `, "_", thumbPath, root.sourcePath, `${maxSize}`]

@@ -1,6 +1,6 @@
 pkgname=custard-theme
 pkgver=1
-pkgrel=2
+pkgrel=3
 pkgdesc="custard dotfiles: theming and fonts"
 arch=(any)
 license=(GPL-3.0-or-later)
@@ -12,7 +12,6 @@ depends=(
   ttf-readex-pro ttf-material-symbols-variable-git ttf-twemoji
 )
 optdepends=(
-  'mpvpaper: video wallpapers'
   'gnome-desktop-4: faster wallpaper thumbnails (falls back to imagemagick)'
   'upscayl-bin: upscale a wallpaper from its notification'
   'papirus-icon-theme: the Papirus option in the icon theme picker'

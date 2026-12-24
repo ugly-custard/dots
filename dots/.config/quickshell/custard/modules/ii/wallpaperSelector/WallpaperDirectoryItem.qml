@@ -13,7 +13,8 @@ Item {
 
     required property var fileModelData
     property bool isDirectory: fileModelData ? Boolean(fileModelData.fileIsDir) : false
-    property bool useThumbnail: fileModelData ? Images.isValidImageByName(fileModelData.fileName) : false
+    readonly property bool isVideo: fileModelData ? Images.isVideo(fileModelData.fileName) : false
+    property bool useThumbnail: isVideo || (fileModelData ? Images.isValidImageByName(fileModelData.fileName) : false)
     property alias colBackground: background.color
     property alias colText: wallpaperItemName.color
     property alias radius: background.radius
@@ -77,7 +78,8 @@ Item {
                     ThumbnailImage {
                         id: thumbnailImage
                         anchors.fill: parent
-                        generateThumbnail: false
+                        // The folder thumbnailer only handles pictures
+                        generateThumbnail: root.isVideo
                         sourcePath: (fileModelData && fileModelData.filePath) ? fileModelData.filePath : ""
                         cache: false
                         fillMode: Image.PreserveAspectCrop
@@ -112,6 +114,21 @@ Item {
                     }
                     }
 
+                }
+
+                MaterialSymbol {
+                    visible: root.isVideo
+                    anchors {
+                        top: parent.top
+                        right: parent.right
+                        margins: 6
+                    }
+                    text: "play_circle"
+                    fill: 1
+                    iconSize: Appearance.font.pixelSize.huge
+                    color: "white"
+                    style: Text.Outline
+                    styleColor: Qt.rgba(0, 0, 0, 0.5)
                 }
 
                 Loader {

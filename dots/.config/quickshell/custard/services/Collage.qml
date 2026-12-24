@@ -26,7 +26,7 @@ Singleton {
         }
     }
     readonly property int leafCount: root.countLeaves(root.tree)
-    readonly property string primaryImage: root.imageForLeaf(root.findLeaf(root.tree, root.primaryId) ?? root.firstLeaf(root.tree))
+    readonly property string primaryImage: Images.stillFor(root.imageForLeaf(root.findLeaf(root.tree, root.primaryId) ?? root.firstLeaf(root.tree)))
 
     property bool dragging: false
     property var liveRatios: ({})
@@ -120,7 +120,7 @@ Singleton {
                 const bottom = fy + fh > 1 - eps ? 0 : gap / 2
                 leaves.push({
                     id: node.id,
-                    src: root.imageForLeaf(node),
+                    src: Images.stillFor(root.imageForLeaf(node)),
                     x: x0 + fx * areaWidth + left,
                     y: y0 + fy * areaHeight + top,
                     w: Math.max(1, fw * areaWidth - left - right),

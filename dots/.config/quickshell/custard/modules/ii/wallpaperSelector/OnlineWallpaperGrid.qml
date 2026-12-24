@@ -19,7 +19,7 @@ Item {
     property var hoveredItem: null
 
     signal wallpaperSelected(string path)
-    signal updateThumbnailsRequested()
+    signal updateThumbnailsRequested(string directory)
 
     readonly property bool unsplashMissingKey:
         root.provider === "unsplash" &&
@@ -105,8 +105,7 @@ Item {
         onExited: (exitCode) => {
             if (exitCode === 0) {
                 if (applyAfter) root.wallpaperSelected(filePath)
-                Wallpapers.setDirectory(Wallpapers.effectiveDirectory)
-                Qt.callLater(() => root.updateThumbnailsRequested())
+                root.updateThumbnailsRequested(FileUtils.parentDirectory(filePath))
                 Quickshell.execDetached(["notify-send",
                     applyAfter ? Translation.tr("Wallpaper applied") : Translation.tr("Download complete"),
                     filePath, "-a", "Shell"

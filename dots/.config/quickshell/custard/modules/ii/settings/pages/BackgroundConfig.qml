@@ -13,9 +13,7 @@ ContentPage {
     forceWidth: true
 
     function displayPathFor(path) {
-        return /\.(mp4|webm|mkv|avi|mov)$/i.test(path)
-            ? Config.options.background.thumbnailPath
-            : path
+        return Images.stillFor(path)
     }
 
     ColumnLayout {
@@ -189,7 +187,7 @@ ContentPage {
                     // Writes only on a real toggle, not when lockWall changes elsewhere.
                     onCheckedChanged: {
                         if (checked === (Config.options.background.lockWall === "")) return;
-                        Config.options.background.lockWall = checked ? "" : Config.options.background.wallpaperPath;
+                        Config.options.background.lockWall = checked ? "" : Images.stillFor(Config.options.background.wallpaperPath);
                     }
                 }
 

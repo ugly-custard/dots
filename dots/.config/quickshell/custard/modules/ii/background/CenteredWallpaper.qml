@@ -10,8 +10,7 @@ Item {
     id: root
 
     required property var screen
-    required property string wallpaperPath
-    required property bool wallpaperIsVideo
+    required property Item wallpaperItem
 
     readonly property bool centeredWallpaperConfigEnabled: Config.options.background.centeredWallpaper
     property bool centeredWallpaperEnabled: false
@@ -20,9 +19,7 @@ Item {
     property int centeredWallpaperShape: CF.ShapeUtils.getShape(Config.options.background.centeredWallpaperShape)
     property int centeredWallpaperSize: Config.options.background.centeredWallpaperSize
     readonly property bool collageMode: Collage.enabled
-    readonly property string shapeImagePath: root.collageMode && Config.options.background.centeredWallpaperImage !== ""
-        ? Config.options.background.centeredWallpaperImage
-        : root.wallpaperPath
+    readonly property string ownImagePath: root.collageMode ? Config.options.background.centeredWallpaperImage : ""
     property color centeredWallpaperColor: Appearance.getColorFromName(Config.options.background.centeredWallpaperColor)
 
     onCenteredOnlyWhenLockedChanged: root.syncProgress()
@@ -147,7 +144,7 @@ Item {
     }
     function centeredBgOpacity() {
         if (!root.centeredWallpaperEnabled) return 0
-        if (root.wallpaperIsVideo || root.collageMode) return 0
+        if (root.collageMode) return 0
         return Math.max(0, Math.min(1, (1 - root.centeredProgress) / root.centeredFade))
     }
 
@@ -187,13 +184,12 @@ Item {
         anchors.centerIn: parent
         width: root.centeredShapeRenderSize
         height: root.centeredShapeRenderSize
-        color: root.wallpaperIsVideo || root.collageMode ? "transparent" : root.centeredWallpaperColor
+        color: root.collageMode ? "transparent" : root.centeredWallpaperColor
         shape: root.centeredWallpaperShape
         transformOrigin: Item.Center
         property real shapeZoom: 1
         scale: (root.centeredShapeSize() / root.centeredShapeRenderSize) * shapeZoom
-        visible: root.centeredWallpaperEnabled
-            && (root.centeredProgress < 1 || root.centeredAnimating)
+        visible: root.centeredShapeActive
 
         SequentialAnimation {
             id: shapeZoomAnim
@@ -228,20 +224,31 @@ Item {
             }
         }
 
-        StyledImage {
+        Item {
             id: centeredWallpaperImage
             width: root.width
             height: root.height
             anchors.centerIn: parent
-            source: root.shapeImagePath
-            fillMode: Image.PreserveAspectCrop
-            mipmap: true
-            antialiasing: true
-            // Same request as the background wallpaper, so both share a single decode
-            sourceSize: Qt.size(Math.ceil(root.screen.width * root.screen.devicePixelRatio),
-                Math.ceil(root.screen.height * root.screen.devicePixelRatio))
             property real imageZoom: 1
             scale: root.centeredImageScale() * (1 / centeredWallpaperShapeItem.shapeZoom) * imageZoom
+
+            // The background itself, so transitions and videos play inside the shape
+            ShaderEffectSource {
+                anchors.fill: parent
+                visible: root.ownImagePath === ""
+                sourceItem: root.centeredShapeActive && visible ? root.wallpaperItem : null
+                mipmap: true
+            }
+
+            StyledImage {
+                anchors.fill: parent
+                source: root.ownImagePath
+                fillMode: Image.PreserveAspectCrop
+                mipmap: true
+                antialiasing: true
+                sourceSize: Qt.size(Math.ceil(root.screen.width * root.screen.devicePixelRatio),
+                    Math.ceil(root.screen.height * root.screen.devicePixelRatio))
+            }
         }
 
         MouseArea {
