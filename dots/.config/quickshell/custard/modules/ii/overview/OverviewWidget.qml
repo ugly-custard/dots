@@ -21,7 +21,7 @@ Item {
     readonly property int effectiveActiveWorkspaceId: Math.max(1, Math.min(100, monitor?.activeWorkspace?.id ?? 1))
     readonly property int workspacesShown: Config.options.overview.rows * Config.options.overview.columns
     readonly property int workspaceGroup: Math.floor((effectiveActiveWorkspaceId - 1) / workspacesShown)
-    property bool monitorIsFocused: (Hyprland.focusedMonitor?.name == monitor.name)
+    property bool monitorIsFocused: (Hyprland.focusedMonitor?.name == monitor?.name)
     property var windows: HyprlandData.windowList
     property var windowByAddress: HyprlandData.windowByAddress
     property var windowAddresses: HyprlandData.addresses
@@ -29,17 +29,25 @@ Item {
     property real scale: Config.options.overview.scale
     property color activeBorderColor: Appearance.colors.colSecondary
 
-    property real workspaceImplicitWidth: (monitorData?.transform % 2 === 1) ? 
-        ((monitor.height - monitorData?.reserved[0] - monitorData?.reserved[2]) * root.scale / monitor.scale) :
-        ((monitor.width - monitorData?.reserved[0] - monitorData?.reserved[2]) * root.scale / monitor.scale)
-    property real workspaceImplicitHeight: (monitorData?.transform % 2 === 1) ? 
-        ((monitor.width - monitorData?.reserved[1] - monitorData?.reserved[3]) * root.scale / monitor.scale) :
-        ((monitor.height - monitorData?.reserved[1] - monitorData?.reserved[3]) * root.scale / monitor.scale)
+    // Empty until everything about the monitor is known. While an output comes or goes it can be
+    // missing, have no scale yet, or not be in HyprlandData. A size computed from that is NaN, which
+    // never equals itself, so the grid below would be laid out again and again and hang the shell.
+    readonly property size workspaceImplicitSize: {
+        const reserved = root.monitorData?.reserved;
+        if (!reserved || !(root.monitor?.scale > 0)) return Qt.size(0, 0);
+        const rotated = root.monitorData.transform % 2 === 1;
+        const ratio = root.scale / root.monitor.scale;
+        return Qt.size(
+            ((rotated ? root.monitor.height : root.monitor.width) - reserved[0] - reserved[2]) * ratio,
+            ((rotated ? root.monitor.width : root.monitor.height) - reserved[1] - reserved[3]) * ratio);
+    }
+    property real workspaceImplicitWidth: workspaceImplicitSize.width
+    property real workspaceImplicitHeight: workspaceImplicitSize.height
     property real largeWorkspaceRadius: Appearance.rounding.large
     property real smallWorkspaceRadius: Appearance.rounding.verysmall
 
     property real workspaceNumberMargin: 80
-    property real workspaceNumberSize: 250 * monitor.scale
+    property real workspaceNumberSize: 250 * (monitor?.scale || 1)
     property int workspaceZ: 0
     property int windowZ: 1
     property int windowDraggingZ: 99999
@@ -201,7 +209,7 @@ Item {
                     toplevel: modelData
                     monitorData: this.monitor
                     scale: root.scale
-                    widgetMonitor: HyprlandData.monitors.find(m => m.id == root.monitor.id)
+                    widgetMonitor: HyprlandData.monitors.find(m => m.id == root.monitor?.id)
                     windowData: windowByAddress[address]
                     workspaceWidth: root.workspaceImplicitWidth
                     workspaceHeight: root.workspaceImplicitHeight
