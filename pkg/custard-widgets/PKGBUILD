@@ -1,6 +1,6 @@
 pkgname=custard-widgets
 pkgver=1
-pkgrel=2
+pkgrel=3
 pkgdesc="custard dotfiles: tools the shell widgets and scripts call"
 arch=(any)
 license=(GPL-3.0-or-later)
@@ -16,5 +16,7 @@ optdepends=(
   'librsvg: SVG attachments in AI chat'
   'ollama: local models in AI chat'
   'github-cli: share dashboard presets'
-  'cloudflare-warp-bin: the WARP quick toggle'
+  'proton-vpn-cli: Proton VPN in the VPN dialog (needs sign-in)'
+  'warp-cli: Cloudflare WARP in the VPN dialog (needs warp-svc and registration)'
+  'networkmanager-openvpn: import .ovpn files in the VPN dialog'
 )

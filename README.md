@@ -76,7 +76,8 @@ Configs ii doesn't ship: zsh (replacing fish), tmux, lf, kanata, zathura, git, p
 - opens the KDE Connect ports if firewalld or ufw is running;
 - enables ydotool;
 - links `~/.local/bin/custard` to the repo's script;
-- deploys.
+- deploys;
+- lists the optional packages and which are missing.
 
 Flags:
 
@@ -94,6 +95,14 @@ To undo the THP setting:
 sudo rm /etc/tmpfiles.d/custard-thp.conf
 echo always | sudo tee /sys/kernel/mm/transparent_hugepage/enabled
 ```
+
+### Optional packages
+
+`custard deps` lists the optional packages, whether each is installed, and what it adds. The VPN dialog hides providers that aren't installed, and Proton VPN until you sign in. After setting one up, restart the shell with `Ctrl+Super+R`.
+
+- Proton VPN: `paru -S proton-vpn-cli`, then `protonvpn signin <username>`.
+- Cloudflare WARP: `paru -S warp-cli`, then `sudo systemctl enable --now warp-svc` and `warp-cli registration new`.
+- OpenVPN files: `paru -S networkmanager-openvpn` (`proton-vpn-cli` already pulls it in).
 
 ## Credits
 

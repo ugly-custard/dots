@@ -33,6 +33,28 @@ C check --staged >/dev/null 2>&1; expect "check: identifier assigned to token pa
 echo '~/.config/x' > "$R/dots/.config/app/leak.conf"; g add -A
 C check --staged >/dev/null; expect "check: tilde path passes" 0 $?
 
+# --- deps ---
+setup
+mkdir -p "$R/pkg/custard-x" "$T/bin"
+cat > "$R/pkg/custard-x/PKGBUILD" <<'EOF'
+pkgname=custard-x
+depends=(
+  # comment
+  have need
+)
+optdepends=('opt-have: does a: b' 'opt-need: does c')
+EOF
+printf '%s\n' '#!/bin/bash' 'shift; r=0; for p; do case $p in *need) echo "$p"; r=127 ;; esac; done; exit $r' > "$T/bin/pacman"; chmod +x "$T/bin/pacman"
+printf '%s\n' '#!/bin/bash' 'echo not-found; exit 4' > "$T/bin/systemctl"; chmod +x "$T/bin/systemctl"
+out=$(PATH=$T/bin:$PATH C deps); expect "deps: missing required fails" 1 $?
+expect "deps: optional listed, installed required hidden" \
+  $'installed optional opt-have does a: b\nmissing optional opt-need does c\nmissing required need custard-x' "$(tr -s ' ' <<< "$out")"
+sed -i 's/have need/have/' "$R/pkg/custard-x/PKGBUILD"
+PATH=$T/bin:$PATH C deps >/dev/null; expect "deps: missing optional passes" 0 $?
+printf '%s\n' '#!/bin/bash' 'echo disabled; exit 1' > "$T/bin/systemctl"
+out=$(PATH=$T/bin:$PATH C deps); expect "deps: disabled warp-svc still passes" 0 $?
+expect "deps: disabled warp-svc reported" 1 "$(grep -c '^disabled .*warp-svc' <<< "$out")"
+
 # --- deploy / status / pull / push ---
 setup
 C deploy; expect "deploy: copies file" v1 "$(cat "$HOME/.config/app/a.conf")"

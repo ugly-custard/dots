@@ -360,6 +360,37 @@ put_root() { [[ $(cat "$1" 2>/dev/null) == "$2" ]] || printf '%s\n' "$2" | sudo 
 
 step() { printf '%s==>%s %s%s%s\n' "$BLUE" "$RST" "$BOLD" "$*" "$RST"; }
 
+# pacman -T also accepts a package that provides the name (cloudflare-warp-bin for warp-cli).
+cmd_deps() {
+  local kind name note gone get=() bad=0 colour
+  local -A missing
+  while IFS= read -r name; do missing[$name]=1; done < <(
+    for f in "$REPO"/pkg/custard-*/PKGBUILD; do
+      (source "$f"; printf '%s\n' "${depends[@]}" "${optdepends[@]%%:*}")
+    done | xargs pacman -T)
+  while IFS=$'\t' read -r kind name note; do
+    gone=${missing[$name]:-}
+    if [[ -n $gone ]]; then
+      get+=("$name") colour=$YELLOW
+      [[ $kind == required ]] && bad=1 colour=$RED
+      printf '%smissing%s    %-9s %-24s %s\n' "$colour" "$RST" "$kind" "$name" "$note"
+    elif [[ $kind == optional ]]; then
+      printf '%sinstalled%s  %-9s %-24s %s\n' "$GREEN" "$RST" "$kind" "$name" "$note"
+    fi
+  done < <(
+    for f in "$REPO"/pkg/custard-*/PKGBUILD; do
+      (source "$f"
+        printf "required\t%s\t$pkgname\n" "${depends[@]}"
+        for o in "${optdepends[@]}"; do printf 'optional\t%s\t%s\n' "${o%%:*}" "${o#*: }"; done)
+    done | sort -u)
+  # The unit only exists once WARP is installed; its package leaves it disabled.
+  if [[ $(systemctl is-enabled warp-svc 2>/dev/null) == disabled ]]; then
+    printf '%sdisabled%s   %-9s %-24s %s\n' "$YELLOW" "$RST" service warp-svc 'WARP needs it: sudo systemctl enable --now warp-svc'
+  fi
+  if ((TTY && ${#get[@]})); then printf '\n%sinstall what you want from: paru -S --needed %s%s\n' "$DIM" "${get[*]}" "$RST"; fi
+  return "$bad"
+}
+
 cmd_install() {
   [[ -f /etc/arch-release ]] || die "Arch Linux only"
   ((EUID)) || die "run as your user, not root"
@@ -430,6 +461,8 @@ cmd_install() {
     grep -oP '^XDG_\w+_DIR="\$HOME/\K[^"]+' "$HOME/.config/user-dirs.dirs" | while read -r d; do mkdir -p "$HOME/$d"; done
     systemctl --user enable kanata.service 2>/dev/null || true
   fi
+  step "Optional packages"
+  cmd_deps || warn "required packages are missing; rerun: custard install"
   # A theme failure only costs the greeter or boot splash, not a working desktop.
   if ((sddm)); then step "SDDM theme"; bash "$REPO/dots-extra/sddm/install.sh" || warn "--sddm failed; rerun: custard install --sddm"; fi
   if ((plymouth)); then step "Plymouth theme"; bash "$REPO/dots-extra/plymouth/install.sh" || warn "--plymouth failed; rerun: custard install --plymouth"; fi
@@ -531,6 +564,7 @@ usage: custard <command> [args]        details: custard help <command>
   push <path...>             repo -> live, no questions
   install [--qs-only] [--sddm] [--plymouth]
                              packages, venv, groups, modules, then deploy
+  deps                       which packages are missing, and what the optional ones add
   check [--staged]           block home paths, hostname, key-shaped strings
   upstream [name]            upstream commits since the pin touching our files
   upstream bump <name> <sha> move a pin after review
@@ -611,6 +645,15 @@ venv, groups, v4l2loopback, KDE Connect firewall ports, ydotool, the git hook,
   --plymouth   install the boot splash (add `quiet splash` to the kernel cmdline)
 EOF
     ;;
+    deps) cat <<'EOF'
+usage: custard deps
+
+Lists every optional package as installed or missing with what it adds, plus any
+required package that is missing, and warp-svc if WARP is installed without it
+enabled. Exits 1 only when a required package is missing.
+Both lists come from pkg/custard-*/PKGBUILD.
+EOF
+    ;;
     check) cat <<'EOF'
 usage: custard check [--staged]
 
@@ -645,6 +688,7 @@ main() {
   done
   case $cmd in
     check) cmd_check "$@" ;;
+    deps)  cmd_deps ;;
     deploy) cmd_deploy "$@" ;;
     status) cmd_status "$@" ;;
     diff)   cmd_diff "$@" ;;
