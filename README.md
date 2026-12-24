@@ -14,6 +14,56 @@ Run `custard help` for the commands and `custard help <command>` for one of them
 
 Zsh completion is deployed to `~/.config/zsh/completions/_custard`. Add `fpath+=(~/.config/zsh/completions)` before `compinit` in your `.zshrc`.
 
+## What's different
+
+The shell is based on [end4-pC](https://github.com/pctrade/end4-pC) (pC), a fork of [illogical-impulse](https://github.com/end-4/dots-hyprland) (ii). Some features come from [immaterial-impulse](https://github.com/XephyLon/immaterial-impulse) (ImI), another ii fork.
+
+### New here
+
+In none of the three:
+
+- **Keycast**: shows the keys you press on screen, for screencasts.
+- **Tailnet tab**: devices with ping, copy IP, SSH and send file, an exit-node picker, and a Taildrop inbox.
+- **OCI VPS tab**: every Oracle Cloud account in `~/.oci/config`, with Always Free usage, live stats and start/stop/reboot.
+- **AI usage from [omp](https://github.com/can1357/oh-my-pi)**: the providers' own limits for every logged-in account, with reset countdowns. pC reads Claude Code and Codex session logs instead.
+- **Automatic game mode** while a detected game is focused (off by default).
+- **Quickshell rebuild button**, for when a Qt update breaks the prebuilt package.
+- **`custard` command**: installs, deploys without losing live edits, and ports single upstream commits.
+
+### Added from ImI
+
+- Phone tab: notifications, contacts, app mirroring, webcam and microphone. QR-code pairing and working without KDE Connect were added here.
+- Typing test in the cheatsheet.
+- Screen recording with instant replay, and a result panel after screenshots.
+- OLED screensaver (off by default).
+- Reboot into a chosen firmware boot entry from the session screen.
+- On-screen keyboard lights up the physical keys you press.
+- OSD for caps lock, num lock, keyboard layout and audio device changes.
+- Drop shelf opens at the cursor (`Super+U`).
+- Bar popups share one sliding card; the dock hides only when a window covers it.
+- Animation speed and reduce-motion settings.
+
+### Restored from ii
+
+- Cheatsheet with keybinds and the periodic table, using ImI's version.
+- Tab-strip left sidebar, as an option next to pC's home page (the default).
+
+### Changed from pC
+
+- One VPN tile and dialog for NetworkManager profiles, Proton VPN, Cloudflare WARP and Tailscale exit nodes.
+- GPU, GPU temperature and VRAM in the bar's resources.
+- Settings pages load in the background instead of blocking the shell.
+- Background processes stop with the shell, and unused features don't poll.
+- The in-shell updater pulls and deploys this repo.
+
+### Already in pC, not in ii
+
+Dynamic island, extra desktop widgets, live wallpapers, wallpaper collages, Wallhaven search, lyrics, equalizer, football scores, web apps, shareable presets, screen frame, glass effects, Niri support, and the dashboard-style settings with monitor and icon-theme configuration.
+
+### Outside the shell
+
+Configs ii doesn't ship: zsh (replacing fish), tmux, lf, kanata, zathura, git, paru, fastfetch and limusic. Matugen also themes btop, cava, kitty, tmux, limusic and SDDM. ii's Waffle panels, foot and starship aren't included.
+
 ## Install
 
 `./custard install` is safe to rerun. It:
@@ -49,6 +99,7 @@ echo always | sudo tee /sys/kernel/mm/transparent_hugepage/enabled
 
 The shell started as a copy of [end4-pC](https://github.com/pctrade/end4-pC) (pctrade),
 itself built on [illogical-impulse](https://github.com/end-4/dots-hyprland) (end-4).
-Tailscale, OCI VPS, cheatsheet and the tab-strip sidebar come from
+The typing test, phone tab, base Tailscale service and the rest of
+[Added from ImI](#added-from-imi) come from
 [immaterial-impulse](https://github.com/XephyLon/immaterial-impulse) (XephyLon).
 GPL-3.0; third-party licenses in `licenses/`.
