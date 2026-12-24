@@ -128,15 +128,19 @@ WindowDialog {
             }
         }
 
-        PagePlaceholder {
-            shown: Vpn.profiles.length === 0
+        // PagePlaceholder fills its parent, so the parent has to provide the height.
+        Item {
+            visible: Vpn.profiles.length === 0
             width: parent.width
-            height: 64
-            icon: "vpn_key_off"
-            title: Translation.tr("No saved VPNs yet")
-            description: Translation.tr("Import a WireGuard or OpenVPN file")
-            descriptionHorizontalAlignment: Text.AlignHCenter
-            shape: MaterialShape.Shape.Cookie7Sided
+            height: 160
+
+            PagePlaceholder {
+                icon: "vpn_key_off"
+                title: Translation.tr("No saved VPNs yet")
+                description: Translation.tr("Import a WireGuard or OpenVPN file")
+                descriptionHorizontalAlignment: Text.AlignHCenter
+                shape: MaterialShape.Shape.Cookie7Sided
+            }
         }
     }
 
