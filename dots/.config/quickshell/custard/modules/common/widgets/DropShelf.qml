@@ -11,6 +11,7 @@ Singleton {
     id: root
     property var items: []
     property int maxItems: 30
+    signal copied()
 
     function addItems(urls) {
         let arr = [...items]
@@ -21,6 +22,14 @@ Singleton {
             }
         }
         root.items = arr
+    }
+
+    function removeItem(path) {
+        root.items = root.items.filter(p => p !== path)
+    }
+
+    function toUrl(path) {
+        return "file://" + path.split("/").map(encodeURIComponent).join("/")
     }
 
     function show(urls, x, y) {
@@ -82,7 +91,7 @@ Singleton {
 
     function copyAll() {
         if (root.items.length === 0) return
-        const uriList = root.items.map(p => "file://" + p).join("\n")
+        const uriList = root.items.map(root.toUrl).join("\n")
         copyProc.payload = uriList
         copyProc.running = true
     }
@@ -100,5 +109,8 @@ Singleton {
         id: copyProc
         property string payload: ""
         command: ["bash", "-c", `printf '%s' '${StringUtils.shellSingleQuoteEscape(copyProc.payload)}' | wl-copy --type text/uri-list`]
+        onExited: exitCode => {
+            if (exitCode === 0) root.copied()
+        }
     }
 }

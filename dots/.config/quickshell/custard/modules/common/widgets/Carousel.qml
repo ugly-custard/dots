@@ -15,12 +15,17 @@ Item {
     property real mediumItemWidthRatio: 0.32
     property real smallItemWidthRatio: 0.12
     property real itemSpacing: 6
+    property real peekBefore: 0 // room left of the current item for the previous one
     property alias currentIndex: listView.currentIndex
+    // 1px of slack: widths that fill the row can miss it by a rounding error.
+    readonly property bool hiddenBefore: listView.contentX > listView.originX + 1
+    readonly property bool hiddenAfter: listView.contentX + listView.width < listView.originX + listView.contentWidth - 1
 
     property bool wheelEnabled: true
     property bool dragEnabled: true
 
     property int hoveredIndex: -1
+    onModelChanged: hoveredIndex = -1 // replaced items never report the pointer leaving
     readonly property int focusedIndex: hoveredIndex >= 0 ? hoveredIndex : listView.currentIndex
     
     property var clickAction: null
@@ -29,10 +34,22 @@ Item {
 
     implicitHeight: 220
 
-    function widthForOffset(offset) {
-        if (offset === 0) return width * largeItemWidthRatio
-        if (Math.abs(offset) === 1) return width * mediumItemWidthRatio
-        return width * smallItemWidthRatio
+    // Up to three items always fit the row exactly; more only stretch if they leave a gap.
+    readonly property real fillScale: {
+        const count = listView.count
+        const available = width - itemSpacing * (count - 1)
+        let total = 0
+        for (let i = 0; i < count; i++) {
+            total += width * ratioForOffset(i - focusedIndex)
+            if (count > 3 && total >= available) return 1
+        }
+        return total > 0 ? available / total : 1
+    }
+
+    function ratioForOffset(offset) {
+        if (offset === 0) return largeItemWidthRatio
+        if (Math.abs(offset) === 1) return mediumItemWidthRatio
+        return smallItemWidthRatio
     }
 
     function handleItemClick(index, modelData) {
@@ -51,12 +68,16 @@ Item {
         spacing: root.itemSpacing
         clip: true
         interactive: root.dragEnabled
-        snapMode: ListView.SnapOneItem
-        highlightRangeMode: ListView.StrictlyEnforceRange
-        preferredHighlightBegin: 0
-        preferredHighlightEnd: 0
-        highlightMoveDuration: 250
+        // Snapping also reacts to resizing, so without flicks it would scroll on hover.
+        snapMode: root.dragEnabled ? ListView.SnapOneItem : ListView.NoSnap
+        // Strict pins the current item left even at the end of the list, leaving a gap
+        // after it, but flicking needs it to update currentIndex.
+        highlightRangeMode: root.dragEnabled ? ListView.StrictlyEnforceRange : ListView.ApplyRange
+        preferredHighlightBegin: root.peekBefore
+        preferredHighlightEnd: root.peekBefore
+        highlightMoveDuration: Appearance.animation.elementMoveSmall.duration
         model: root.model
+        onCountChanged: root.hoveredIndex = -1 // a removed item never reports it either
 
         WheelHandler {
             id: wheelHandler
@@ -87,12 +108,29 @@ Item {
             required property var modelData
             required property int index
 
-            property int offsetFromCurrent: index - root.focusedIndex
-            width: root.widthForOffset(offsetFromCurrent)
+            property real fullWidth: root.width * root.ratioForOffset(index - root.focusedIndex) * root.fillScale
+            property real presence: 1
+            // Ends at minus the spacing, so the gap closes along with the tile.
+            width: fullWidth * presence - root.itemSpacing * (1 - presence)
             height: listView.height
+            opacity: presence
 
-            Behavior on width {
+            Behavior on fullWidth {
                 animation: Appearance.animation.elementMoveSmall.numberAnimation.createObject(this)
+            }
+
+            ListView.onRemove: removeAnimation.start()
+            SequentialAnimation {
+                id: removeAnimation
+                PropertyAction { target: itemRoot; property: "ListView.delayRemove"; value: true }
+                NumberAnimation {
+                    target: itemRoot
+                    property: "presence"
+                    to: 0
+                    duration: Appearance.animation.elementMoveFast.duration
+                    easing.type: Easing.OutCubic
+                }
+                PropertyAction { target: itemRoot; property: "ListView.delayRemove"; value: false }
             }
 
             Rectangle {
@@ -108,6 +146,8 @@ Item {
                     property var modelData: itemRoot.modelData
                     property real fixedWidth: root.width * root.largeItemWidthRatio
                     property real fixedHeight: listView.height
+                    // The carousel's right edge in this tile's coordinates.
+                    property real viewportRight: listView.contentX + listView.width - itemRoot.x
                 }
 
                 Rectangle { // later I'll see if I remove it
@@ -137,13 +177,19 @@ Item {
                     }
                 }
 
+                HoverHandler {
+                    onHoveredChanged: {
+                        if (hovered)
+                            root.hoveredIndex = itemRoot.index
+                        else if (root.hoveredIndex === itemRoot.index)
+                            root.hoveredIndex = -1
+                    }
+                }
+
                 MouseArea {
                     anchors.fill: parent
-                    hoverEnabled: true
+                    visible: !root.delegate // custom delegates handle their own presses
                     cursorShape: Qt.PointingHandCursor
-                    onEntered: root.hoveredIndex = itemRoot.index
-                    onExited: if (root.hoveredIndex === itemRoot.index)
-                                root.hoveredIndex = -1
                     onClicked: root.handleItemClick(itemRoot.index, itemRoot.modelData)
                 }
             }
